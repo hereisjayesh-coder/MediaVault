@@ -124,4 +124,33 @@ class QualityDescriptorTest {
 
         assertEquals(false, resolved?.requiresProcessing)
     }
+    @Test
+    fun `audio-only playlist resolves native audio when video formats also exist`() {
+        val target = QualityDescriptor.from(null, listOf(audio("original", "en")))
+        val result = listOf(video("v2", hasAudio = true), audio("new-audio", "en")).resolveForPlaylist(target)
+        assertNull(result?.videoFormat)
+        assertEquals("new-audio", result?.primaryFormatId)
+        assertEquals("m4a", result?.outputContainer)
+        assertEquals(false, result?.requiresProcessing)
+    }
+
+    @Test
+    fun `unlabelled audio-only playlist does not resolve an empty download`() {
+        val target = QualityDescriptor.from(null, listOf(audio("original")))
+        val result = listOf(audio("new-audio")).resolveForPlaylist(target)
+        assertEquals("new-audio", result?.primaryFormatId)
+    }
+
+    @Test
+    fun `audio-only playlist without requested native track fails rather than downloading video`() {
+        assertNull(listOf(video("v1", hasAudio = true)).resolveForPlaylist(QualityDescriptor(null, emptyList())))
+        assertNull(listOf(audio("a1", "hi")).resolveForPlaylist(QualityDescriptor(null, listOf("en"))))
+        assertNull(emptyList<MediaFormat>().resolveForPlaylist(QualityDescriptor(null, emptyList())))
+    }
+
+    @Test
+    fun `unlabelled audio is not silently substituted with a labelled language`() {
+        assertNull(listOf(audio("a1", "en")).resolveForPlaylist(QualityDescriptor(null, emptyList())))
+    }
+
 }

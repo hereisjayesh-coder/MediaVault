@@ -14,13 +14,29 @@ import com.mediavault.core.domain.download.resolveSelection
  * place a picker selection becomes a download-ready shape.
  */
 fun FormatSelectionModel.resolve(selection: SelectedQualityState): ResolvedSelection? {
-    val video = selection.tier?.let { tier ->
-        val group = videoQualityGroups.firstOrNull { it.tier == tier } ?: return null
-        group.variants.firstOrNull { it.formatId == selection.videoVariantFormatId } ?: group.bestVariant
-    }
     val audios = selection.selectedAudioFormatIds.mapNotNull { id -> audioTracks.firstOrNull { it.formatId == id } }
-    if (video == null && audios.isEmpty()) return null
-    return resolveSelection(video, audios)
+    if (selection.mode == DownloadMode.AUDIO) {
+        // Never reuse a stale video tier or silently discard extra selected audio tracks.
+        if (audios.size != 1) return null
+        return resolveSelection(null, audios)
+    }
+    val tier = selection.tier ?: return null
+    val group = videoQualityGroups.firstOrNull { it.tier == tier } ?: return null
+    val video = group.variants.firstOrNull { it.formatId == selection.videoVariantFormatId } ?: group.bestVariant
+    return resolveSelection(video, if (video.hasAudio) emptyList() else audios)
+}
+
+/** Audio-only sources start in Audio mode, but a track still requires an explicit selection. */
+fun FormatSelectionModel.initialSelection(): SelectedQualityState = SelectedQualityState(
+    mode = if (videoQualityGroups.isEmpty() && audioTracks.isNotEmpty()) DownloadMode.AUDIO else DownloadMode.VIDEO,
+)
+
+/** Changing modes clears incompatible picks; re-tapping the current mode preserves them. */
+fun SelectedQualityState.withModeSelected(mode: DownloadMode, model: FormatSelectionModel): SelectedQualityState {
+    if (mode == this.mode) return this
+    if (mode == DownloadMode.AUDIO && model.audioTracks.isEmpty()) return this
+    if (mode == DownloadMode.VIDEO && model.videoQualityGroups.isEmpty()) return this
+    return SelectedQualityState(mode = mode)
 }
 
 /**
@@ -35,7 +51,7 @@ fun FormatSelectionModel.resolve(selection: SelectedQualityState): ResolvedSelec
  */
 fun SelectedQualityState.withTierSelected(tier: QualityTier, model: FormatSelectionModel): SelectedQualityState {
     val group = model.videoQualityGroups.firstOrNull { it.tier == tier }
-        ?: return copy(tier = tier, videoVariantFormatId = null, includeMultipleAudio = false, selectedAudioFormatIds = emptySet())
+        ?: return this
 
     val defaultAudioId = if (!group.bestVariant.hasAudio && model.audioTracks.isNotEmpty()) {
         model.audioTracks.first().formatId
@@ -57,6 +73,7 @@ fun SelectedQualityState.withTierSelected(tier: QualityTier, model: FormatSelect
  * single-item picker and the playlist quality-setup step's own copy of the same picker UI.
  */
 data class QualityPickerActions(
+    val onModeSelected: (DownloadMode) -> Unit,
     val onTierSelected: (QualityTier) -> Unit,
     val onVariantSelected: (String) -> Unit,
     val onIncludeMultipleAudioToggled: (Boolean) -> Unit,

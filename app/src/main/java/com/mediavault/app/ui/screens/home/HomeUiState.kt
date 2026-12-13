@@ -43,7 +43,10 @@ data class HomeUiState(
  * only once both sides are available). Nothing is pre-selected on a fresh analysis — the user
  * always makes an active choice, same as the format picker always has.
  */
+enum class DownloadMode { VIDEO, AUDIO }
+
 data class SelectedQualityState(
+    val mode: DownloadMode = DownloadMode.VIDEO,
     /** Null until the user taps a quality tier — or permanently null for an audio-only source, which has no video tiers to pick from at all. */
     val tier: QualityTier? = null,
     /** Which variant within [tier] — null means "the tier's own best/default variant," so a tier with only one variant never needs this set explicitly. */

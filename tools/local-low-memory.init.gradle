@@ -1,0 +1,7 @@
+// Optional local test cap for an 8 GB development laptop; not used by release builds.
+allprojects {
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        maxHeapSize = "256m"
+        maxParallelForks = 1
+    }
+}

@@ -91,6 +91,7 @@ fun audioLanguageDisplayName(languageCode: String?): String {
 /** Detail line for an audio-track row: codec, bitrate, and estimated size — language is the row's own title (see [audioLanguageDisplayName]), never repeated here. */
 fun audioTrackSubtitle(format: MediaFormat): String {
     val parts = listOfNotNull(
+        format.container.takeIf { it != "unknown" }?.uppercase(),
         format.audioCodec,
         format.bitrateKbps?.let { "$it kbps" },
         formatFileSizeLabel(format.estimatedSizeBytes),

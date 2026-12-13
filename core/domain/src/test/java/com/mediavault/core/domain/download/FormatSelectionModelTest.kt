@@ -237,4 +237,25 @@ class FormatSelectionModelTest {
         assertEquals("v1", withVideo.primaryFormatId)
         assertEquals("a1", audioOnly.primaryFormatId)
     }
+    @Test
+    fun `audio-only source retains native tracks without a video tier`() {
+        val model = listOf(audio("a1", container = "m4a")).toFormatSelectionModel()
+        assertTrue(model.videoQualityGroups.isEmpty())
+        assertEquals("a1", model.audioTracks.single().formatId)
+    }
+
+    @Test
+    fun `muxed video does not hide an independently downloadable audio track`() {
+        val model = listOf(muxed("v1", 720), audio("a1")).toFormatSelectionModel()
+        assertEquals("a1", model.audioTracks.single().formatId)
+    }
+
+    @Test
+    fun `native audio selection keeps its actual container without processing`() {
+        val selection = resolveSelection(null, listOf(audio("opus", container = "webm")))
+        assertEquals("webm", selection.outputContainer)
+        assertEquals(false, selection.requiresProcessing)
+        assertNull(selection.videoFormat)
+    }
+
 }

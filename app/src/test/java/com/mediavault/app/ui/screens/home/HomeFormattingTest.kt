@@ -121,14 +121,14 @@ class HomeFormattingTest {
     }
 
     @Test
-    fun `audio track subtitle shows codec bitrate and size, language is the row's own title instead`() {
+    fun `audio track subtitle shows container codec bitrate and size, language is the row's own title instead`() {
         val audio = MediaFormat(
             formatId = "140", resolutionLabel = null, container = "m4a", videoCodec = null,
             audioCodec = "aac", fps = null, estimatedSizeBytes = 5_000_000L, hasVideo = false, hasAudio = true,
             languageCode = "en", bitrateKbps = 128,
         )
 
-        assertEquals("aac • 128 kbps • 5 MB", audioTrackSubtitle(audio))
+        assertEquals("M4A • aac • 128 kbps • 5 MB", audioTrackSubtitle(audio))
     }
 
     @Test

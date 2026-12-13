@@ -345,4 +345,7 @@
     <string name="source_detail_domain">Domain: %1$s</string>
     <string name="source_detail_go_to_analyzer">Go to Analyzer</string>
     <string name="source_detail_not_found">This source couldn\'t be found.</string>
+    <string name="home_download_mode_video">Video</string>
+    <string name="home_download_mode_audio">Audio only</string>
+    <string name="home_native_audio_hint">Download a separate audio track in its original format. No MP3 conversion.</string>
 </resources>

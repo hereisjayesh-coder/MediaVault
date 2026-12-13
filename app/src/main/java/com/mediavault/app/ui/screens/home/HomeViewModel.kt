@@ -111,7 +111,8 @@ class HomeViewModel @Inject constructor(
             when (val outcome = extractorEngine.analyze(url, taskId)) {
                 is AppResult.Success -> _uiState.update {
                     val model = (outcome.data as? ExtractionResult.Single)?.media?.formats?.toFormatSelectionModel()
-                    it.copy(isAnalyzing = false, result = outcome.data, formatSelection = model, errorMessage = null)
+                    it.copy(isAnalyzing = false, result = outcome.data, formatSelection = model,
+                        selectedQuality = model?.initialSelection() ?: SelectedQualityState(), errorMessage = null)
                 }
 
                 is AppResult.Failure -> _uiState.update {
@@ -134,6 +135,13 @@ class HomeViewModel @Inject constructor(
 
     // --- Single-item format selection & download --------------------------------------
 
+    fun onDownloadModeSelected(mode: DownloadMode) {
+        val model = _uiState.value.formatSelection ?: return
+        _uiState.update {
+            it.copy(selectedQuality = it.selectedQuality.withModeSelected(mode, model), justQueued = false, networkWarning = null)
+        }
+    }
+
     fun onQualityTierSelected(tier: QualityTier) {
         val model = _uiState.value.formatSelection ?: return
         _uiState.update { it.copy(selectedQuality = it.selectedQuality.withTierSelected(tier, model), justQueued = false) }
@@ -149,8 +157,9 @@ class HomeViewModel @Inject constructor(
             // Turning multi-select off collapses back to at most one track rather than clearing
             // the pick entirely — the user's most recent single choice is the least surprising
             // thing to keep selected.
-            val trimmed = if (enabled) current.selectedAudioFormatIds else current.selectedAudioFormatIds.take(1).toSet()
-            it.copy(selectedQuality = current.copy(includeMultipleAudio = enabled, selectedAudioFormatIds = trimmed))
+            val allowMultiple = enabled && current.mode == DownloadMode.VIDEO && current.tier != null
+            val trimmed = if (allowMultiple) current.selectedAudioFormatIds else current.selectedAudioFormatIds.take(1).toSet()
+            it.copy(selectedQuality = current.copy(includeMultipleAudio = allowMultiple, selectedAudioFormatIds = trimmed))
         }
     }
 
@@ -378,7 +387,9 @@ class HomeViewModel @Inject constructor(
                         if (media == null) {
                             state.copy(playlistDownloadSetup = setup.copy(isResolvingFormats = false, errorMessage = "That item couldn't be resolved."))
                         } else {
-                            state.copy(playlistDownloadSetup = setup.copy(isResolvingFormats = false, formatSelection = media.formats.toFormatSelectionModel()))
+                            val model = media.formats.toFormatSelectionModel()
+                            state.copy(playlistDownloadSetup = setup.copy(isResolvingFormats = false,
+                                formatSelection = model, selectedQuality = model.initialSelection()))
                         }
                     }
                 }
@@ -388,6 +399,14 @@ class HomeViewModel @Inject constructor(
                     state.copy(playlistDownloadSetup = setup.copy(isResolvingFormats = false, errorMessage = outcome.error.message))
                 }
             }
+        }
+    }
+
+    fun onPlaylistDownloadModeSelected(mode: DownloadMode) {
+        _uiState.update { state ->
+            val setup = state.playlistDownloadSetup ?: return@update state
+            val model = setup.formatSelection ?: return@update state
+            state.copy(playlistDownloadSetup = setup.copy(selectedQuality = setup.selectedQuality.withModeSelected(mode, model)), networkWarning = null)
         }
     }
 
@@ -410,8 +429,9 @@ class HomeViewModel @Inject constructor(
         _uiState.update { state ->
             val setup = state.playlistDownloadSetup ?: return@update state
             val current = setup.selectedQuality
-            val trimmed = if (enabled) current.selectedAudioFormatIds else current.selectedAudioFormatIds.take(1).toSet()
-            state.copy(playlistDownloadSetup = setup.copy(selectedQuality = current.copy(includeMultipleAudio = enabled, selectedAudioFormatIds = trimmed)))
+            val allowMultiple = enabled && current.mode == DownloadMode.VIDEO && current.tier != null
+            val trimmed = if (allowMultiple) current.selectedAudioFormatIds else current.selectedAudioFormatIds.take(1).toSet()
+            state.copy(playlistDownloadSetup = setup.copy(selectedQuality = current.copy(includeMultipleAudio = allowMultiple, selectedAudioFormatIds = trimmed)))
         }
     }
 

@@ -124,6 +124,7 @@ fun HomeScreen(
         onCancelClick = viewModel::cancelInFlightAnalysis,
         qualityPickerActions = remember(viewModel) {
             QualityPickerActions(
+                onModeSelected = viewModel::onDownloadModeSelected,
                 onTierSelected = viewModel::onQualityTierSelected,
                 onVariantSelected = viewModel::onVideoVariantSelected,
                 onIncludeMultipleAudioToggled = viewModel::onIncludeMultipleAudioToggled,
@@ -139,6 +140,7 @@ fun HomeScreen(
         onSkipAlreadyDownloadedToggled = viewModel::onSkipAlreadyDownloadedToggled,
         playlistQualityPickerActions = remember(viewModel) {
             QualityPickerActions(
+                onModeSelected = viewModel::onPlaylistDownloadModeSelected,
                 onTierSelected = viewModel::onPlaylistQualityTierSelected,
                 onVariantSelected = viewModel::onPlaylistVideoVariantSelected,
                 onIncludeMultipleAudioToggled = viewModel::onPlaylistIncludeMultipleAudioToggled,
@@ -720,7 +722,24 @@ private fun QualityPickerSection(
 ) {
     if (model.videoQualityGroups.isEmpty() && model.audioTracks.isEmpty()) return
 
-    if (model.videoQualityGroups.isNotEmpty()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (model.videoQualityGroups.isNotEmpty()) {
+            FilterChip(
+                selected = selection.mode == DownloadMode.VIDEO,
+                onClick = { actions.onModeSelected(DownloadMode.VIDEO) },
+                label = { Text(stringResource(R.string.home_download_mode_video)) },
+            )
+        }
+        if (model.audioTracks.isNotEmpty()) {
+            FilterChip(
+                selected = selection.mode == DownloadMode.AUDIO,
+                onClick = { actions.onModeSelected(DownloadMode.AUDIO) },
+                label = { Text(stringResource(R.string.home_download_mode_audio)) },
+            )
+        }
+    }
+
+    if (selection.mode == DownloadMode.VIDEO) {
         Text(text = stringResource(R.string.home_section_video), style = MaterialTheme.typography.labelLarge)
         QualityTierRow(groups = model.videoQualityGroups, selectedTier = selection.tier, onTierSelected = actions.onTierSelected)
 
@@ -738,7 +757,7 @@ private fun QualityPickerSection(
             AudioTrackSection(tracks = model.audioTracks, selection = selection, actions = actions)
         }
     } else {
-        Text(text = stringResource(R.string.home_section_audio), style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.home_native_audio_hint), style = MaterialTheme.typography.bodySmall)
         AudioTrackSection(tracks = model.audioTracks, selection = selection, actions = actions)
     }
 }
@@ -792,7 +811,7 @@ private fun AudioTrackSection(tracks: List<MediaFormat>, selection: SelectedQual
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = stringResource(R.string.home_section_audio), style = MaterialTheme.typography.labelLarge)
 
-        if (tracks.size > 1) {
+        if (selection.mode == DownloadMode.VIDEO && selection.tier != null && tracks.size > 1) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = selection.includeMultipleAudio, onCheckedChange = actions.onIncludeMultipleAudioToggled)
                 Text(text = stringResource(R.string.home_include_multiple_audio), style = MaterialTheme.typography.bodyMedium)

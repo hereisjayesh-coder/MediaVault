@@ -58,6 +58,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Side-by-side feature testing: never replace the user's signed release or data.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-audio-test"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

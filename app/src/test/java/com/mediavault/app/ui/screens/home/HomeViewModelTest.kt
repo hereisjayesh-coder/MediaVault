@@ -997,4 +997,62 @@ class HomeViewModelTest {
             PlaylistItem("d", 4, "D", null, 60, "https://example.com/d", isAvailable = true),
         ),
     )
+    @Test
+    fun `audio mode on a video link enqueues only the native audio stream`() = runTest {
+        val video = sampleFormat("v", true, false)
+        val audio = sampleFormat("a", false, true, container = "m4a")
+        fakeEngine.nextResult = AppResult.Success(ExtractionResult.Single(sampleMedia(listOf(video, audio))))
+        viewModel.onUrlChanged("https://example.com/owned-video")
+        viewModel.analyze()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onQualityTierSelected(QualityTier.FULL_HD_1080P)
+        viewModel.onDownloadModeSelected(DownloadMode.AUDIO)
+        assertNull(viewModel.uiState.value.selectedQuality.tier)
+        viewModel.onAudioTrackToggled("a")
+        viewModel.onIncludeMultipleAudioToggled(true)
+        assertEquals(false, viewModel.uiState.value.selectedQuality.includeMultipleAudio)
+        viewModel.onDownloadClicked()
+        dispatcher.scheduler.advanceUntilIdle()
+        val request = fakeDownloadEngine.enqueued.single()
+        assertEquals("a", request.formatId)
+        assertEquals(MediaType.AUDIO, request.mediaType)
+        assertEquals("m4a", request.container)
+        assertTrue(request.audioTracks.isEmpty())
+        assertNull(request.resolutionLabel)
+    }
+
+    @Test
+    fun `audio-only source initializes in audio mode and can enqueue`() = runTest {
+        fakeEngine.nextResult = AppResult.Success(ExtractionResult.Single(sampleMedia(listOf(sampleFormat("a", false, true, "webm")))))
+        viewModel.onUrlChanged("https://example.com/owned-audio")
+        viewModel.analyze()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DownloadMode.AUDIO, viewModel.uiState.value.selectedQuality.mode)
+        viewModel.onAudioTrackToggled("a")
+        viewModel.onDownloadClicked()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("webm", fakeDownloadEngine.enqueued.single().container)
+    }
+
+    @Test
+    fun `playlist Audio mode produces an audio descriptor after switching from video`() = runTest {
+        loadPlaylist()
+        fakeEngine.nextResult = AppResult.Success(ExtractionResult.Single(sampleMedia(listOf(
+            sampleFormat("v", true, false), sampleFormat("a", false, true, "m4a", "en"),
+        ))))
+        viewModel.downloadEntirePlaylist()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onPlaylistQualityTierSelected(QualityTier.FULL_HD_1080P)
+        viewModel.onPlaylistDownloadModeSelected(DownloadMode.AUDIO)
+        assertNull(viewModel.uiState.value.playlistDownloadSetup!!.selectedQuality.tier)
+        viewModel.onPlaylistAudioTrackToggled("a")
+        viewModel.onPlaylistIncludeMultipleAudioToggled(true)
+        assertEquals(false, viewModel.uiState.value.playlistDownloadSetup!!.selectedQuality.includeMultipleAudio)
+        viewModel.onQueuePlaylistClicked()
+        dispatcher.scheduler.advanceUntilIdle()
+        val descriptor = fakeDownloadEngine.enqueuedPlaylists.single().qualityDescriptor
+        assertNull(descriptor.tier)
+        assertEquals(listOf("en"), descriptor.audioLanguageCodes)
+    }
+
 }

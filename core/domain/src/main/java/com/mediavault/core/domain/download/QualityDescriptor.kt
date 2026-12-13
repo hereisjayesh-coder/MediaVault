@@ -48,9 +48,16 @@ fun List<MediaFormat>.resolveForPlaylist(descriptor: QualityDescriptor): Resolve
         null
     }
 
-    val audios = descriptor.audioLanguageCodes.map { language ->
-        model.audioTracks.firstOrNull { it.languageCode == language } ?: return null
+    val audios = if (descriptor.tier == null && descriptor.audioLanguageCodes.isEmpty()) {
+        // A null tier persists Audio mode. When the source did not label its selected track,
+        // match another unlabelled native track, never a video or an invented language.
+        listOf(model.audioTracks.firstOrNull { it.languageCode == null } ?: return null)
+    } else {
+        descriptor.audioLanguageCodes.map { language ->
+            model.audioTracks.firstOrNull { it.languageCode == language } ?: return null
+        }
     }
+    if (video == null && audios.size != 1) return null
 
     return resolveSelection(video, audios)
 }

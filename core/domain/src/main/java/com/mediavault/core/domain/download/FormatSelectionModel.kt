@@ -33,13 +33,10 @@ data class FormatSelectionModel(
  * picker (see [resolveForPlaylist]) — there is exactly one place this grouping/pairing logic
  * lives.
  *
- * [FormatSelectionModel.audioTracks] is only ever populated when it's genuinely useful to pick
- * from: a source with at least one video-only format (nothing to play without picking an audio
- * track) *and* at least one separate audio-only format to pair it with. A muxed-only source (every
- * video format already carries its own audio) or a video-only source with literally no separate
- * audio anywhere (a silent clip) both report an empty [FormatSelectionModel.audioTracks] — there
- * is nothing meaningful to choose in either case, and the selected video variant is already the
- * complete file.
+ * Standalone audio tracks are retained independently of the video formats. They are useful
+ * both for audio-only downloads and for pairing with a video-only tier. A muxed-only source
+ * with no separate audio cannot offer an audio download without conversion; we do not invent
+ * a format or rename a video file to an audio extension.
  */
 fun List<MediaFormat>.toFormatSelectionModel(): FormatSelectionModel {
     val videoFormats = filter { it.hasVideo }
@@ -51,11 +48,7 @@ fun List<MediaFormat>.toFormatSelectionModel(): FormatSelectionModel {
         .map { (tier, variants) -> VideoQualityGroup(tier, variants.sortedWith(variantOrdering)) }
         .sortedBy { it.tier.ordinal }
 
-    val audioTracks = if (videoFormats.any { !it.hasAudio } && audioOnlyFormats.isNotEmpty()) {
-        audioOnlyFormats.bestPerLanguage()
-    } else {
-        emptyList()
-    }
+    val audioTracks = audioOnlyFormats.bestPerLanguage()
 
     return FormatSelectionModel(videoQualityGroups, audioTracks)
 }
