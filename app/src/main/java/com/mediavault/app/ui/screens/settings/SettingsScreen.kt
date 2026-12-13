@@ -655,6 +655,19 @@ private fun FeedbackSection(context: Context, appVersionName: String) {
 
 @Composable
 private fun UpdatesSection(versionName: String, versionCode: Int, engineVersion: String?, context: Context) {
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    if (showUpdateDialog) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showUpdateDialog = false },
+        title = { Text("Check for updates") },
+        text = { Text(updateReviewText(versionName, versionCode)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                showUpdateDialog = false
+                openExternalUrl(context, AppConfig.GITHUB_RELEASES_URL)
+            }) { Text("Open GitHub Releases") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { showUpdateDialog = false }) { Text("Close") } },
+    )
     SettingsCardSection(titleRes = R.string.settings_updates_section) {
         InfoRow(icon = Icons.Default.Info, text = stringResource(R.string.settings_updates_app_version, versionName, versionCode))
         if (engineVersion != null) {
@@ -664,7 +677,7 @@ private fun UpdatesSection(versionName: String, versionCode: Int, engineVersion:
             icon = Icons.Default.SystemUpdateAlt,
             title = stringResource(R.string.settings_updates_check),
             subtitle = stringResource(R.string.settings_updates_check_subtitle),
-            onClick = { openExternalUrl(context, AppConfig.GITHUB_RELEASES_URL) },
+            onClick = { showUpdateDialog = true },
         )
         SettingsActionRow(
             icon = Icons.Default.Code,

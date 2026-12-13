@@ -303,7 +303,7 @@
     <string name="settings_updates_app_version">Installed version: %1$s (build %2$d)</string>
     <string name="settings_updates_engine_version">Extraction engine %1$s</string>
     <string name="settings_updates_check">Check for updates</string>
-    <string name="settings_updates_check_subtitle">Opens GitHub Releases in your browser so you can compare versions</string>
+    <string name="settings_updates_check_subtitle">View your version, then choose whether to open GitHub Releases.</string>
     <string name="settings_updates_repository">GitHub repository</string>
 
     <string name="settings_about_section">About</string>

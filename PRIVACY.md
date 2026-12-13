@@ -33,8 +33,8 @@ crash reporting, or tracking SDKs. MediaVault does not sell your data.
   no folder access is shared. You decide which app receives it. MediaVault does not
   upload it or send a message for you. After handoff, the receiving app's privacy
   policy applies; it may read, keep, upload, or send the item.
-- **Update links.** Tapping **Settings > Updates > Check for updates** opens the
-  project's GitHub Releases page outside MediaVault. You can compare the releases
+- **Update links.** Tapping **Settings > Updates > Check for updates** shows your installed version.
+  Only choosing **Open GitHub Releases** opens the project's page outside MediaVault. You can compare the releases
   listed there with the installed version shown in Settings. MediaVault does not
   check automatically or make its own request to GitHub for update checks.
 - **Optional App Lock.** If enabled, a salted, hashed PIN verifier (not the PIN) is

@@ -229,7 +229,7 @@ private fun HomeScreenContent(
                         }
                     }
                 }
-                item { Text("Public Instagram post or Reel: paste its link above. An adapter exists, but source access can fail. Private/login-gated content is not bypassed. Only save with permission.", style = MaterialTheme.typography.bodySmall) }
+                item { Text("Paste a public Instagram post or Reel link. Some posts may not allow downloads. Only save with permission.", style = MaterialTheme.typography.bodySmall) }
             }
 
             val error = uiState.errorMessage

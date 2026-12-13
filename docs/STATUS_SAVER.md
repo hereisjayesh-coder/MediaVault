@@ -19,10 +19,10 @@ Home has one WhatsApp Status card. It opens a separate Photos/Videos thumbnail g
 - Selection is in-memory only, while the deliberately connected folder read grant persists. Saved gallery copies and shares survive Disconnect.
 
 ## Updates
-Settings displays BuildConfig's installed version/build and opens only the official GitHub Releases page when Check for updates is tapped. No automatic check, download, installation or invented latest-version result. The browser needs connectivity to load that page.
+Settings displays BuildConfig's installed version/build and first shows a version-review dialog when Check for updates is tapped. Only its Open GitHub Releases button opens the official page. No automatic check, download, installation or invented latest-version result. The browser needs connectivity to load that page.
 
 ## Verification
-Previous checkpoint `f344d13`: 343 app +91 domain JVM tests passed; debug built. Its Home layout was checked on Pixel7a/Android17; [historical screenshot](HOME_VISUAL_VERIFICATION.md) is not evidence for this redesigned screen. Current redesign/debug source: offline debug build succeeded; 348 app + 91 domain = 439 JVM tests passed, zero failures/errors/skips. This includes tab rules, official update URL, cross-screen cancellation serialization and synthetic fixture-ID rejection. Device verification of the redesigned screen, persisted folder grants, actual preview/save/share and synthetic video remux is still pending.
+Previous checkpoint `f344d13`: 343 app +91 domain JVM tests passed; debug built. Its Home layout was checked on Pixel7a/Android17; [historical screenshot](HOME_VISUAL_VERIFICATION.md) is not evidence for this redesigned screen. Current redesign/debug source: offline debug build succeeded; 349 app + 91 domain = 440 JVM tests passed, zero failures/errors/skips. This includes tab rules, official update URL, cross-screen cancellation serialization and synthetic fixture-ID rejection. Synthetic redesigned-screen/preview/save/share/video-remux device verification is recorded below; real persisted folder-grant verification remains pending.
 
 Required synthetic device tests: connect/reopen/disconnect/revoked grant, file fallback, Photos/Videos filtering, preview rotation/background, Save, Share chooser cancel (no send), empty/oversized/unavailable media, disk full, blocked-provider cancel, process death, API28 Save As, screen-reader labels/font scaling. Do not browse personal WhatsApp/gallery data for QA. No2GB claim or all-platform guarantee.
 
@@ -45,3 +45,14 @@ adb shell am start -n com.mediavault.app.debug/com.mediavault.app.qa.StatusSaver
 Only these fixed enum values are accepted. No caller paths/URIs. The PNG is an app-generated 96x96 blue/yellow checkerboard. MP4 is a silent remux of the existing generated 14-second QA asset's H.264 track, with fixed sample/memory/output limits. Runtime uses only a fixed app-owned synthetic cache directory, no storage enumeration. Generation failure is surfaced rather than faking success; PNG can be tested separately if the device's Matroska extractor cannot remux the video.
 
 Tap Preview, close it, then Save to Gallery. This exercises the real picker-result handler, selection, preview and MediaStore copy path, but **not the Android system picker itself**. Gallery save uses the normal unique `Status_<UUID>` filename; only generated source content is used. No existing gallery/media query or deletion is needed for this test. The provider rejects all writes and unknown IDs. It is non-exported; temporary exact-document read sharing is allowed only after the user taps Share. This synthetic provider does not exercise a real persistable system-folder grant. Fixtures/cache/copies are not deleted automatically. A successful UI message means the real MediaStore insert/stream-copy/publish calls completed; visual Gallery enumeration is intentionally outside this test.
+
+## Pixel 7a / Android 17 synthetic device verification
+Verified against `46a3aca`: protected QA folder returned two generated items; Photos/Videos tabs separated them; checkerboard PNG and generated MP4 previews opened; Save for each returned the real gallery-copy success message with source unchanged. Native Share chooser opened and was dismissed without selecting a recipient or sending anything. Normal Home card and Connect screen also opened correctly. No personal WhatsApp folder or existing gallery content was browsed.
+
+![Synthetic image preview and Save/Share controls](images/status-synthetic-photo-preview.png)
+![Synthetic video saved through the real MediaStore flow](images/status-synthetic-video-save.png)
+![Normal one-time Connect screen](images/status-connect-screen.png)
+
+These visually inspected crops contain only app UI/generated media, no notification icons or private data, and no PNG text/EXIF metadata chunks. Actual persistent WhatsApp-folder grant/reopen/revoke, large-font/rotation stress, API28 export, online Instagram/captions and 2GB performance remain unverified. The new update-review popup needs its own final device check; no latest-version result is claimed.
+
+Final popup polish: offline tests and debug assemble passed (1m34s build). The installed-version dialog text test passed; the popup still requires its final device visual check. No automatic network request or latest-version claim was added.
