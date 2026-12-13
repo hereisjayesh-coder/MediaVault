@@ -217,6 +217,11 @@ private fun HomeScreenContent(
                 )
             }
 
+            if (showDiscovery) {
+                item { com.mediavault.app.status.StatusSaverCard() }
+                item { Text("Public Instagram post or Reel: paste its link above. An adapter exists, but source access can fail. Private/login-gated content is not bypassed. Only save with permission.", style = MaterialTheme.typography.bodySmall) }
+            }
+
             val error = uiState.errorMessage
             if (error != null) {
                 item { MessageCard(message = error, isError = true) }

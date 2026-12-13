@@ -4,11 +4,17 @@
 
 MediaVault is an open-source, local-first Android application for analyzing,
 downloading, organizing, and playing media — with intelligent mobile-data management
-and torrent/magnet support — built around clean, swappable engine abstractions rather
+and planned torrent/magnet support — built around clean, swappable engine abstractions rather
 than a hard dependency on any one backend.
 
 This repository is under active early development. See [CHANGELOG.md](CHANGELOG.md)
 for what currently exists versus what is planned.
+
+## Explicit-selection Status Saver
+
+Home includes an ad-free local Status Saver MVP: pick a folder/file, preview a selected item, and save a copy using Android storage APIs. It does not connect to WhatsApp accounts or bypass hidden-folder restrictions. [Privacy boundaries, platform limitations and pending device tests](docs/STATUS_SAVER.md).
+
+Instagram post/Reel adapters exist for public authorized media, but are not live-verified in this checkpoint; site access is never guaranteed.
 
 ## Status: pre-release
 
