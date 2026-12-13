@@ -22,7 +22,7 @@ Home has one WhatsApp Status card. It opens a separate Photos/Videos thumbnail g
 Settings displays BuildConfig's installed version/build and first shows a version-review dialog when Check for updates is tapped. Only its Open GitHub Releases button opens the official page. No automatic check, download, installation or invented latest-version result. The browser needs connectivity to load that page.
 
 ## Verification
-Previous checkpoint `f344d13`: 343 app +91 domain JVM tests passed; debug built. Its Home layout was checked on Pixel7a/Android17; [historical screenshot](HOME_VISUAL_VERIFICATION.md) is not evidence for this redesigned screen. Current redesign/debug source: offline debug build succeeded; 349 app + 91 domain = 440 JVM tests passed, zero failures/errors/skips. This includes tab rules, official update URL, cross-screen cancellation serialization and synthetic fixture-ID rejection. Synthetic redesigned-screen/preview/save/share/video-remux device verification is recorded below; real persisted folder-grant verification remains pending.
+Previous checkpoint `f344d13`: 343 app +91 domain JVM tests passed; debug built. Its Home layout was checked on Pixel7a/Android17; [historical screenshot](HOME_VISUAL_VERIFICATION.md) is not evidence for this redesigned screen. Current redesign/debug source: offline debug build succeeded; 349 app + 91 domain = 440 JVM tests passed, zero failures/errors/skips. This includes tab rules, official update URL, cross-screen cancellation serialization and synthetic fixture-ID rejection. Synthetic redesigned-screen/preview/save/share/video-remux device verification is recorded below; user-consented folder connection/reopening verification is recorded below; revocation testing remains pending.
 
 Required synthetic device tests: connect/reopen/disconnect/revoked grant, file fallback, Photos/Videos filtering, preview rotation/background, Save, Share chooser cancel (no send), empty/oversized/unavailable media, disk full, blocked-provider cancel, process death, API28 Save As, screen-reader labels/font scaling. Do not browse personal WhatsApp/gallery data for QA. No2GB claim or all-platform guarantee.
 
@@ -53,6 +53,15 @@ Verified against `46a3aca`: protected QA folder returned two generated items; Ph
 ![Synthetic video saved through the real MediaStore flow](images/status-synthetic-video-save.png)
 ![Normal one-time Connect screen](images/status-connect-screen.png)
 
-These visually inspected crops contain only app UI/generated media, no notification icons or private data, and no PNG text/EXIF metadata chunks. Actual persistent WhatsApp-folder grant/reopen/revoke, large-font/rotation stress, API28 export, online Instagram/captions and 2GB performance remain unverified. The new update-review popup needs its own final device check; no latest-version result is claimed.
+These visually inspected crops contain only app UI/generated media, no notification icons or private data, and no PNG text/EXIF metadata chunks. Grant revocation, large-font/rotation stress, API28 export, online Instagram/captions and 2GB performance remain unverified. No latest-version result is claimed.
 
-Final popup polish: offline tests and debug assemble passed (1m34s build). The installed-version dialog text test passed; the popup still requires its final device visual check. No automatic network request or latest-version claim was added.
+Final popup polish: offline tests and debug assemble passed (1m34s build). The installed-version dialog text test passed; the popup device check is recorded below. No automatic network request or latest-version claim was added.
+
+## Final device confirmation
+On Pixel 7a / Android 17, the installed update-review dialog displayed `0.1.1-audio-test (build 2)` with Close and Open GitHub Releases. Opening the dialog did not open a browser; browser dispatch requires the deliberate second action.
+
+A user-consented real status-folder connection was verified: reopening reused the saved permission without another picker, and Photos/Videos tabs switched correctly. No private content was opened or exported for this check; no status counts, filenames, personal screenshots or other private information are included here. This does not establish access on every Android/provider version or verify revocation.
+
+![Verified installed-version review popup](images/update-review-popup.png)
+
+The crop was visually reviewed and contains only app UI, no personal data or system notification icons. Its PNG has no text/EXIF metadata chunks. This final evidence update is documentation-only; the tested APK and code are unchanged.
