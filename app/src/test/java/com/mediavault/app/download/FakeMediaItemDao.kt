@@ -2,6 +2,7 @@ package com.mediavault.app.download
 
 import com.mediavault.core.database.dao.MediaItemDao
 import com.mediavault.core.database.entity.MediaItemEntity
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeMediaItemDao : MediaItemDao {
@@ -21,9 +22,14 @@ class FakeMediaItemDao : MediaItemDao {
         state.value = state.value.filterNot { it.id == item.id }
     }
 
+    override suspend fun resetWatchHistory() {
+        state.value = state.value.map { it.copy(lastPlaybackPositionMs = 0, lastWatchedAtEpochMs = null) }
+    }
+
     override suspend fun getById(id: String): MediaItemEntity? = state.value.firstOrNull { it.id == id }
 
     override fun observeAll() = state
+    override fun observeRecent(limit: Int) = state.map { it.sortedByDescending { row -> row.addedAtEpochMs }.take(limit) }
 
     override fun observeFavorites() = MutableStateFlow(state.value.filter { it.isFavorite })
 

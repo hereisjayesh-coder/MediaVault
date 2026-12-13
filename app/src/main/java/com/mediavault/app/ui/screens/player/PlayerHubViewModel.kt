@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 
 data class PlayerHubUiState(
     val isLoading: Boolean = true,
+    val isResetting: Boolean = false,
+    val resetMessage: String? = null,
     val continueWatching: List<MediaItemEntity> = emptyList(),
     val recentlyWatched: List<MediaItemEntity> = emptyList(),
 ) {
@@ -36,15 +38,34 @@ class PlayerHubViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PlayerHubUiState())
     val uiState: StateFlow<PlayerHubUiState> = _uiState.asStateFlow()
 
+    private var historyGeneration = 0L
+
     init {
         refresh()
     }
 
     /** Called from the screen's own `LaunchedEffect(Unit)` too, so returning to this tab after playing something new picks it up even though the ViewModel instance survives on the back stack. */
+    fun resetWatchHistory() {
+        if (_uiState.value.isResetting) return
+        historyGeneration++
+        _uiState.update { it.copy(isResetting = true, resetMessage = null) }
+        viewModelScope.launch {
+            when (val result = libraryRepository.resetWatchHistory()) {
+                is com.mediavault.core.common.AppResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, isResetting = false, continueWatching = emptyList(), recentlyWatched = emptyList(), resetMessage = "Watch history reset. Downloads and Library files are unchanged.") }
+                }
+                is com.mediavault.core.common.AppResult.Failure -> _uiState.update { it.copy(isResetting = false, resetMessage = result.error.message) }
+            }
+        }
+    }
+
     fun refresh() {
+        if (_uiState.value.isResetting) return
+        val generation = ++historyGeneration
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val history = libraryRepository.getWatchHistory().filter { libraryRepository.fileExists(it) }
+            if (generation != historyGeneration) return@launch
             val sections = history.toWatchHistorySections()
             _uiState.update {
                 it.copy(isLoading = false, continueWatching = sections.continueWatching, recentlyWatched = sections.recentlyWatched)

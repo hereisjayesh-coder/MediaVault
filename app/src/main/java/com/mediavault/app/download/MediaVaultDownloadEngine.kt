@@ -443,7 +443,7 @@ class MediaVaultDownloadEngine @Inject constructor(
 
                 is ExtractionEvent.Completed -> finish(task.id, event.outputPath)
 
-                is ExtractionEvent.Failed -> fail(task.id, AppError.Unknown(event.message, event.cause))
+                is ExtractionEvent.Failed -> fail(task.id, AppError.Unknown(actionableFormatFailure(event.message, task.formatId, task.container), event.cause))
             }
         }
         // If the flow ended without a terminal event, it was our own pause()/cancel() — the DB
@@ -533,7 +533,7 @@ class MediaVaultDownloadEngine @Inject constructor(
                 }
 
                 is ExtractionEvent.Completed -> outcome = StreamOutcome.Completed
-                is ExtractionEvent.Failed -> outcome = StreamOutcome.Failed(AppError.Unknown(event.message, event.cause))
+                is ExtractionEvent.Failed -> outcome = StreamOutcome.Failed(AppError.Unknown(actionableFormatFailure(event.message, formatId, null), event.cause))
             }
         }
 

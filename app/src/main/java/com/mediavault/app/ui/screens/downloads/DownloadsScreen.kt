@@ -24,7 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,9 +52,9 @@ fun DownloadsScreen(
     /** A completed `MediaType.IMAGE` task's "Open" never opens the video/audio Player — see `ImageViewerScreen`. */
     onOpenImageViewer: (String) -> Unit = {},
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val openTarget by viewModel.openTarget.collectAsState()
-    val openInPlayerError by viewModel.openInPlayerError.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val openTarget by viewModel.openTarget.collectAsStateWithLifecycle()
+    val openInPlayerError by viewModel.openInPlayerError.collectAsStateWithLifecycle()
 
     // Only a COMPLETED task's removal needs confirmation — its Library media staying put isn't
     // obvious from the button alone, and this is the one removal a user could plausibly mistake

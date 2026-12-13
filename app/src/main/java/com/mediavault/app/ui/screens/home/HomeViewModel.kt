@@ -73,8 +73,7 @@ class HomeViewModel @Inject constructor(
         // so adding one would only detach this collection from viewModelScope's own dispatcher
         // for no benefit.
         viewModelScope.launch {
-            libraryRepository.observeAll()
-                .map { it.take(RECENT_ACTIVITY_LIMIT) }
+            libraryRepository.observeRecent(RECENT_ACTIVITY_LIMIT)
                 .collect { recent -> _uiState.update { it.copy(recentActivity = recent) } }
         }
     }

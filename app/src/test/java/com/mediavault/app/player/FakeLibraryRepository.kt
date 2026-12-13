@@ -45,6 +45,11 @@ class FakeLibraryRepository : LibraryRepository {
         return saveToGalleryResult
     }
 
+    override suspend fun resetWatchHistory(): AppResult<Unit> {
+        state.value = state.value.map { it.copy(lastPlaybackPositionMs = 0, lastWatchedAtEpochMs = null) }
+        return AppResult.Success(Unit)
+    }
+
     override suspend fun updatePlaybackPosition(id: String, positionMs: Long) {
         updatedPositions.add(id to positionMs)
         state.value = state.value.map { if (it.id == id) it.copy(lastPlaybackPositionMs = positionMs) else it }

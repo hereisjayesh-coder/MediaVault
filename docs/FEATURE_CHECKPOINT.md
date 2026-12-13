@@ -10,7 +10,7 @@ This feature branch is a tested development checkpoint, not a production release
 - Additive Room7-to8 migration; separate debug application ID preserves the installed release.
 
 ## Verification (2026-12-13)
--91 domain +329 app JVM tests passed;5 offline Python caption-helper tests passed.
+- 91 domain + 332 app JVM tests passed; 5 offline Python caption-helper tests passed.
 - Generated Room8 table columns match the additive migration from exported Room7 schema in an in-memory SQL check. This does not replace an Android migration test.
 - Pixel7a/Android17: licensed Blender-source WEBM/Opus audio and H.264+Opus video downloaded and played. Existing downloads survived debug upgrade. Synthetic14-second MKV: English/Hindi/Tamil audio choices shown, Tamil selected; Hindi subtitle visibly rendered in landscape. Compact full-canvas landscape verified.
 - An offered49kbps M4A/HE-AAC format139 was rejected by the source. Listing a format is not a guarantee that a later request will succeed. No protection bypass or silent alternative download.
@@ -33,3 +33,9 @@ Only download content you own or have permission to save, where the source permi
 
 ## Showcase without personal screenshots
 The debug-only generated QA fixture contains color/tone media and labeled multilingual tracks, not copyrighted or personal content. It is not included in release builds. No phone status-bar screenshots, private files, APKs or credentials are included in this checkpoint. See source/tests for reproducible behavior rather than marketing promises.
+
+## Reliability checkpoint
+- Confirmed Watch history reset clears only playback positions and last-watched timestamps. Downloads, local media, caption sidecars, favorites and Library rows are retained. The UI asks before applying it; this does not clear the Home recent-download list.
+- Rejected source formats now identify the selected native format and offer re-analysis/another actual available choice. Format 139 availability itself is not repaired or guaranteed; no silent fallback or protection bypass.
+- Home recent-download query is bounded at the database, and Home/Library/Downloads/Player hub collect UI state only while lifecycle-active.
+- Reset preservation is covered by a JVM test and an exact DAO-SQL check against the exported schema. Device reset, lifecycle stress and low-RAM performance remain unverified.

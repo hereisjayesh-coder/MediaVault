@@ -35,4 +35,15 @@ class DownloadErrorMapperTest {
 
         assertTrue(error is AppError.Unknown)
     }
+
+    @Test fun `source rejection names selected format and offers honest recovery`() {
+        val text = actionableFormatFailure("The source rejected or removed this download partway through.", "139", "m4a")
+        assertTrue(text.contains("M4A / ID 139"))
+        assertTrue(text.contains("Re-analyze"))
+        assertTrue(text.contains("No alternative was downloaded automatically"))
+    }
+    @Test fun `storage or unrelated failure is not diagnosed as source format rejection`() {
+        val text = "Not enough storage space"
+        org.junit.Assert.assertEquals(text, actionableFormatFailure(text, "139", "m4a"))
+    }
 }

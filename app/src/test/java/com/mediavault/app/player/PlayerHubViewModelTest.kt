@@ -128,4 +128,18 @@ class PlayerHubViewModelTest {
 
         assertEquals(listOf("a"), viewModel.uiState.value.continueWatching.map { it.id })
     }
+
+    @Test fun `confirmed history reset preserves library files favorites and subtitles`() = runTest {
+        val original = item("a", positionMs = 5000, watchedAtEpochMs = 1).copy(
+            isFavorite = true, subtitleUri = "file:///private/caption.vtt", subtitleLanguage = "hi", subtitleMimeType = "text/vtt")
+        libraryRepository.setItems(listOf(original))
+        val vm = PlayerHubViewModel(libraryRepository)
+        dispatcher.scheduler.runCurrent()
+        vm.resetWatchHistory()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(original.copy(lastPlaybackPositionMs = 0, lastWatchedAtEpochMs = null), libraryRepository.getById("a"))
+        assertTrue(libraryRepository.fileExists(original))
+        assertTrue(vm.uiState.value.isEmpty)
+        assertTrue(vm.uiState.value.resetMessage!!.contains("unchanged"))
+    }
 }

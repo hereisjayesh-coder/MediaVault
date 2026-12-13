@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,7 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,16 +56,25 @@ fun PlayerHubScreen(
     onOpenPlayer: (String) -> Unit = {},
     onOpenLibrary: () -> Unit = {},
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
-    PlayerHubScreenContent(uiState = uiState, onOpenPlayer = onOpenPlayer, onOpenLibrary = onOpenLibrary)
+    var confirmReset by remember { mutableStateOf(false) }
+    if (confirmReset) AlertDialog(
+        onDismissRequest = { confirmReset = false },
+        title = { Text("Reset watch history?") },
+        text = { Text("Clears Recently Watched and saved playback positions. Downloads, media files, subtitles, favorites and Library entries stay unchanged. This cannot restore the old positions.") },
+        confirmButton = { TextButton(onClick = { confirmReset = false; viewModel.resetWatchHistory() }) { Text("Reset history") } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+    )
+    PlayerHubScreenContent(uiState = uiState, onOpenPlayer = onOpenPlayer, onOpenLibrary = onOpenLibrary, onResetHistory = { confirmReset = true })
 }
 
 @Composable
 private fun PlayerHubScreenContent(
     uiState: PlayerHubUiState,
+    onResetHistory: () -> Unit,
     onOpenPlayer: (String) -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
@@ -72,6 +86,10 @@ private fun PlayerHubScreenContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { MediaVaultTopBar(title = stringResource(R.string.player_hub_title)) }
+        if (!uiState.isEmpty) item {
+            TextButton(onClick = onResetHistory, enabled = !uiState.isResetting) { Text("Reset watch history") }
+        }
+        uiState.resetMessage?.let { message -> item { Text(message, style = MaterialTheme.typography.bodySmall) } }
 
         when {
             // A real loading placeholder instead of a blank gap — this is what used to make an

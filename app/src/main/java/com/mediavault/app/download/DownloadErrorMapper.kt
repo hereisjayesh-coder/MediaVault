@@ -23,3 +23,10 @@ internal fun Throwable.toDownloadAppError(): AppError = when (this) {
 
     else -> AppError.Unknown(message ?: "Something went wrong while downloading.", this)
 }
+
+/** Analysis availability can change before download; never infer a codec defect or bypass protection. */
+internal fun actionableFormatFailure(message: String, formatId: String?, container: String?): String {
+    if (!message.contains("source rejected", true) && !message.contains("quality is no longer available", true)) return message
+    val format = listOfNotNull(container?.uppercase(), formatId?.let { "ID $it" }).joinToString(" / ")
+    return "$message Selected native format: ${format.ifBlank { "unknown" }}. Re-analyze the link in Home and choose another offered format, or try later. No alternative was downloaded automatically. Restricted access is not bypassed."
+}

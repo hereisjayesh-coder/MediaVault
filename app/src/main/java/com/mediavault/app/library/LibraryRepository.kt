@@ -22,6 +22,7 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface LibraryRepository {
     fun observeAll(): Flow<List<MediaItemEntity>>
+    fun observeRecent(limit: Int): Flow<List<MediaItemEntity>> = observeAll().map { it.take(limit) }
     suspend fun getById(id: String): MediaItemEntity?
 
     /** The Library row a completed download task produced, or null if none exists (e.g. the download hasn't finished, or its row was separately removed) — see `MediaVaultDownloadEngine.finish` for where this link is created. */
@@ -81,6 +83,8 @@ interface LibraryRepository {
      */
     suspend fun saveToGallery(id: String): AppResult<Unit>
 
+    suspend fun resetWatchHistory(): AppResult<Unit> = AppResult.Failure(AppError.Unsupported("Watch-history reset is unavailable."))
+
     suspend fun updatePlaybackPosition(id: String, positionMs: Long)
 
     /**
@@ -108,6 +112,7 @@ class AndroidLibraryRepository @Inject constructor(
 ) : LibraryRepository {
 
     override fun observeAll(): Flow<List<MediaItemEntity>> = dao.observeAll()
+    override fun observeRecent(limit: Int): Flow<List<MediaItemEntity>> = dao.observeRecent(limit.coerceIn(1, 100))
 
     override suspend fun getById(id: String): MediaItemEntity? = dao.getById(id)
 
@@ -281,6 +286,15 @@ class AndroidLibraryRepository @Inject constructor(
         if (file.canonicalPath.startsWith(cacheRoot)) {
             runCatching { file.delete() }
         }
+    }
+
+    override suspend fun resetWatchHistory(): AppResult<Unit> = try {
+        dao.resetWatchHistory()
+        AppResult.Success(Unit)
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        AppResult.Failure(AppError.Storage("Could not reset watch history. Your files were not changed.", error))
     }
 
     override suspend fun updatePlaybackPosition(id: String, positionMs: Long) {
