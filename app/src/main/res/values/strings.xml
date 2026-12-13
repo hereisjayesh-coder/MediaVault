@@ -347,5 +347,5 @@
     <string name="source_detail_not_found">This source couldn\'t be found.</string>
     <string name="home_download_mode_video">Video</string>
     <string name="home_download_mode_audio">Audio only</string>
-    <string name="home_native_audio_hint">Download a separate audio track in its original format. No MP3 conversion.</string>
+    <string name="home_native_audio_hint">Choose an available native format. No MP3 conversion or quality upscaling. For playlists: same language, codec and container, at or below the chosen bitrate; unavailable matches are skipped with an error.</string>
 </resources>

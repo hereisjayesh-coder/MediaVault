@@ -69,6 +69,12 @@ class UrlResolvingExtractorEngine @Inject constructor(
      * `webpageUrl` an extractor itself reported), so it needs no further resolution here. */
     override fun download(request: ExtractionRequest): Flow<ExtractionEvent> = delegate.download(request)
 
+    override suspend fun downloadAuthoredSubtitle(sourceUrl: String, language: String, destinationBase: String, taskId: String): AppResult<String> =
+        when (val resolved = resolveForRouting(sourceUrl)) {
+            is AppResult.Failure -> resolved
+            is AppResult.Success -> delegate.downloadAuthoredSubtitle(resolved.data, language, destinationBase, taskId)
+        }
+
     override suspend fun cancel(taskId: String) = delegate.cancel(taskId)
 
     /**

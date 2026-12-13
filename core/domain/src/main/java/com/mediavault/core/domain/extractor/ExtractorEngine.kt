@@ -38,6 +38,9 @@ interface ExtractorEngine {
     fun download(request: ExtractionRequest): Flow<ExtractionEvent>
 
     /** Cancels an in-flight [analyze] or [download] call identified by [taskId]. Safe to call for an unknown or already-finished id. */
+    suspend fun downloadAuthoredSubtitle(sourceUrl: String, language: String, destinationBase: String, taskId: String): AppResult<String> =
+        AppResult.Failure(com.mediavault.core.common.AppError.Unsupported("Authored caption download is not supported by this source."))
+
     suspend fun cancel(taskId: String)
 }
 

@@ -153,7 +153,11 @@ class PlayerViewModel @Inject constructor(
 
         val engine = playerEngineFactory.create()
         playerEngine = engine
-        engine.prepare(item.mediaUri)
+        val subtitleUri = item.subtitleUri
+        val subtitleMime = item.subtitleMimeType
+        val subtitle = if (subtitleUri != null && subtitleMime != null)
+            com.mediavault.core.domain.player.ExternalSubtitle(subtitleUri, subtitleMime, item.subtitleLanguage) else null
+        engine.prepare(item.mediaUri, subtitle)
         if (item.lastPlaybackPositionMs > 0 && playerPreferences.resumePlaybackEnabled) {
             engine.seekTo(item.lastPlaybackPositionMs)
         }
@@ -166,7 +170,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun onPlaybackState(state: PlaybackState) {
+        val startedPlaying = state.isPlaying && _uiState.value.playback?.isPlaying != true
         _uiState.update { it.copy(playback = state) }
+        if (startedPlaying) scheduleControlsAutoHide()
 
         if (!appliedPreferredAudioThisLoad && state.availableAudioTracks.isNotEmpty()) {
             appliedPreferredAudioThisLoad = true
@@ -341,7 +347,6 @@ class PlayerViewModel @Inject constructor(
 
     /** Tapping the video surface toggles the overlay controls while fullscreen; a no-op otherwise (controls are always visible in the embedded layout). */
     fun onSurfaceTapped() {
-        if (!_uiState.value.isFullscreen) return
         _uiState.update { it.copy(controlsVisible = !it.controlsVisible) }
         scheduleControlsAutoHide()
     }
@@ -349,7 +354,7 @@ class PlayerViewModel @Inject constructor(
     private fun scheduleControlsAutoHide() {
         controlsHideJob?.cancel()
         val state = _uiState.value
-        if (state.isFullscreen && state.controlsVisible) {
+        if (state.controlsVisible) {
             controlsHideJob = viewModelScope.launch {
                 delay(3_500)
                 if (_uiState.value.playback?.isPlaying == true) {

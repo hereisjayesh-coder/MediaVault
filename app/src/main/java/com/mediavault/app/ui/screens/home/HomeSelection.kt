@@ -14,10 +14,11 @@ import com.mediavault.core.domain.download.resolveSelection
  * place a picker selection becomes a download-ready shape.
  */
 fun FormatSelectionModel.resolve(selection: SelectedQualityState): ResolvedSelection? {
-    val audios = selection.selectedAudioFormatIds.mapNotNull { id -> audioTracks.firstOrNull { it.formatId == id } }
+    val choices = if (selection.mode == DownloadMode.AUDIO) standaloneAudioTracks else audioTracks
+    val audios = selection.selectedAudioFormatIds.mapNotNull { id -> choices.firstOrNull { it.formatId == id } }
     if (selection.mode == DownloadMode.AUDIO) {
         // Never reuse a stale video tier or silently discard extra selected audio tracks.
-        if (audios.size != 1) return null
+        if (selection.selectedAudioFormatIds.size != 1 || audios.size != 1) return null
         return resolveSelection(null, audios)
     }
     val tier = selection.tier ?: return null
@@ -78,4 +79,5 @@ data class QualityPickerActions(
     val onVariantSelected: (String) -> Unit,
     val onIncludeMultipleAudioToggled: (Boolean) -> Unit,
     val onAudioTrackToggled: (String) -> Unit,
+    val onSubtitleSelected: (String?) -> Unit = {},
 )

@@ -89,6 +89,7 @@ class YtDlpResultMapperTest {
 
         assertEquals(listOf("en", "ja"), subtitles.map { it.languageCode })
         assertTrue(subtitles.all { it.label == null && !it.isForced })
+        assertTrue(subtitles.all { it.downloadableAuthored })
     }
 
     @Test

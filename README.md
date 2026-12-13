@@ -1,5 +1,7 @@
 # MediaVault
 
+> Native audio, adaptive playback and authored-caption development checkpoint: [verified capabilities and release gates](docs/FEATURE_CHECKPOINT.md). This is not a release-ready or all-platform guarantee.
+
 MediaVault is an open-source, local-first Android application for analyzing,
 downloading, organizing, and playing media — with intelligent mobile-data management
 and torrent/magnet support — built around clean, swappable engine abstractions rather

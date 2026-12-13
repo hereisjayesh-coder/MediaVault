@@ -55,6 +55,7 @@ data class SelectedQualityState(
     val includeMultipleAudio: Boolean = false,
     /** At most one entry unless [includeMultipleAudio] is true. */
     val selectedAudioFormatIds: Set<String> = emptySet(),
+    val subtitleLanguage: String? = null,
 )
 
 /** A [com.mediavault.core.domain.network.NetworkPolicyDecision.Warn] the user must explicitly confirm before it proceeds — never applied silently. */

@@ -29,4 +29,7 @@ data class MediaItemEntity(
     val addedAtEpochMs: Long,
     /** Set whenever playback activity is recorded (see `LibraryRepository.updatePlaybackPosition`); null until this item is ever played. The basis for the Player tab's Continue Watching/Recently Watched ordering. */
     val lastWatchedAtEpochMs: Long? = null,
+    val subtitleLanguage: String? = null,
+    val subtitleUri: String? = null,
+    val subtitleMimeType: String? = null,
 )

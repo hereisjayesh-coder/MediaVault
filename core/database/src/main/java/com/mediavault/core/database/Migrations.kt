@@ -91,3 +91,18 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("ALTER TABLE download_tasks ADD COLUMN audioLanguageCodes TEXT")
     }
 }
+
+/** Additive native audio preference; legacy queue rows remain unchanged. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE download_tasks ADD COLUMN nativeAudioContainer TEXT")
+        db.execSQL("ALTER TABLE download_tasks ADD COLUMN nativeAudioCodec TEXT")
+        db.execSQL("ALTER TABLE download_tasks ADD COLUMN nativeAudioLanguage TEXT")
+        db.execSQL("ALTER TABLE download_tasks ADD COLUMN nativeAudioMaxBitrate INTEGER")
+        for (table in listOf("download_tasks", "media_items")) {
+            db.execSQL("ALTER TABLE $table ADD COLUMN subtitleLanguage TEXT")
+            db.execSQL("ALTER TABLE $table ADD COLUMN subtitleUri TEXT")
+            db.execSQL("ALTER TABLE $table ADD COLUMN subtitleMimeType TEXT")
+        }
+    }
+}

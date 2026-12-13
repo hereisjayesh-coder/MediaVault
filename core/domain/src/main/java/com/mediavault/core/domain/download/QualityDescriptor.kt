@@ -21,11 +21,13 @@ data class QualityDescriptor(
      * [resolveForPlaylist].
      */
     val audioLanguageCodes: List<String>,
+    val nativeAudio: NativeAudioPreference? = null,
 ) {
     companion object {
         fun from(videoFormat: MediaFormat?, audioFormats: List<MediaFormat>): QualityDescriptor = QualityDescriptor(
             tier = videoFormat?.let { QualityTier.forHeight(it.heightPx) },
             audioLanguageCodes = audioFormats.mapNotNull { it.languageCode },
+            nativeAudio = if (videoFormat == null) audioFormats.singleOrNull()?.let { NativeAudioPreference(it.languageCode, it.container, it.audioCodec, it.bitrateKbps) } else null,
         )
     }
 }
@@ -41,6 +43,17 @@ data class QualityDescriptor(
  */
 fun List<MediaFormat>.resolveForPlaylist(descriptor: QualityDescriptor): ResolvedSelection? {
     val model = toFormatSelectionModel()
+    descriptor.nativeAudio?.let { preference ->
+        if (descriptor.tier != null) return null
+        val audio = model.standaloneAudioTracks.filter {
+            it.languageCode == preference.languageCode &&
+                it.container.equals(preference.container, ignoreCase = true) &&
+                it.audioCodec == preference.codec &&
+                (if (preference.maxBitrateKbps == null) it.bitrateKbps == null
+                 else it.bitrateKbps?.let { rate -> rate <= preference.maxBitrateKbps } == true)
+        }.maxByOrNull { it.bitrateKbps ?: -1 } ?: return null
+        return resolveSelection(null, listOf(audio))
+    }
 
     val video = if (descriptor.tier != null) {
         model.videoQualityGroups.firstOrNull { it.tier == descriptor.tier }?.bestVariant ?: return null
@@ -61,3 +74,12 @@ fun List<MediaFormat>.resolveForPlaylist(descriptor: QualityDescriptor): Resolve
 
     return resolveSelection(video, audios)
 }
+
+/** Same native language/codec/container, highest available reported bitrate at or below selection.
+ * Missing matches fail the item, never substitute video, another language, or an unknown bitrate. */
+data class NativeAudioPreference(
+    val languageCode: String?,
+    val container: String,
+    val codec: String?,
+    val maxBitrateKbps: Int?,
+)

@@ -1,0 +1,35 @@
+# Feature checkpoint: native media and playback
+
+This feature branch is a tested development checkpoint, not a production release.
+
+## What is implemented
+- Native audio-only selection with actual container, codec, bitrate, size and language options; no MP3 conversion or upscaling.
+- Serial queue reservation and event-driven Wi-Fi policy waiting.
+- Adaptive landscape video canvas with compact controls, real language labels and subtitle controls.
+- Optional authored VTT/SRT captions for individual video downloads, persisted as app-private sidecars. Exporting/sharing a video does not include its sidecar. No automatic-caption or playlist-caption claim.
+- Additive Room7-to8 migration; separate debug application ID preserves the installed release.
+
+## Verification (2026-12-13)
+-91 domain +329 app JVM tests passed;5 offline Python caption-helper tests passed.
+- Generated Room8 table columns match the additive migration from exported Room7 schema in an in-memory SQL check. This does not replace an Android migration test.
+- Pixel7a/Android17: licensed Blender-source WEBM/Opus audio and H.264+Opus video downloaded and played. Existing downloads survived debug upgrade. Synthetic14-second MKV: English/Hindi/Tamil audio choices shown, Tamil selected; Hindi subtitle visibly rendered in landscape. Compact full-canvas landscape verified.
+- An offered49kbps M4A/HE-AAC format139 was rejected by the source. Listing a format is not a guarantee that a later request will succeed. No protection bypass or silent alternative download.
+- External online caption-sidecar retrieval/playback has NOT been device-verified. Extractor-specific JVM suite was blocked by missing offline dependency cache, although extractor production code compiled.
+
+## Release gates still open
+No2GB-device claim. Require real64-bit2GB device/release-like measurement: cold start, peak/steady PSS, jank and repeated-cycle retention. Test rotation, duplicate enqueue, retry/cancel/resume, airplane/Wi-Fi changes, disk full, process death, foreground/notification permission denial and migration preservation. Record source, exact scenario, date and result; don't extrapolate one working clip to an entire platform.
+
+## Public/authorized source capability matrix
+| Source | Code path | Current verified scope | Boundary |
+|---|---|---|---|
+| YouTube | yt-dlp, native formats | Licensed Blender audio/video cases above; one M4A choice failed | No blanket availability; no DRM/login/private/restriction bypass |
+| Instagram | yt-dlp plus Instaloader image fallback | Implemented, not reverified in this checkpoint | Public authorized items only; authentication walls remain unsupported |
+| Facebook | yt-dlp + share-link resolution | Implemented, not reverified | No login/private access |
+| Reddit | yt-dlp + single-image path, short links | Implemented, not reverified | Multi-image galleries explicitly unsupported |
+| X/Twitter | yt-dlp + named host routing | Implemented, not reverified | Protected/login-gated items unsupported |
+| Other extractor-recognized sites | Backend capability detection | Unverified until a lawful test succeeds | Recognition is not permission or guaranteed download support |
+
+Only download content you own or have permission to save, where the source permits it. Public visibility alone is not a license. No cookie harvesting, account credential import, DRM circumvention or access-control bypass is implemented by this checkpoint.
+
+## Showcase without personal screenshots
+The debug-only generated QA fixture contains color/tone media and labeled multilingual tracks, not copyrighted or personal content. It is not included in release builds. No phone status-bar screenshots, private files, APKs or credentials are included in this checkpoint. See source/tests for reproducible behavior rather than marketing promises.

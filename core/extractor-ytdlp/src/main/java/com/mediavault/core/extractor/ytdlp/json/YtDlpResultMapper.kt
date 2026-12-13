@@ -198,5 +198,6 @@ private fun List<YtDlpFormatJson>.toAudioTracks(defaultLanguage: String?): List<
 
 private fun Map<String, List<YtDlpSubtitleEntryJson>>?.toSubtitleTracks(): List<SubtitleTrackInfo> =
     this?.keys.orEmpty().sorted().map { lang ->
-        SubtitleTrackInfo(id = lang, languageCode = lang, label = null, isForced = false)
+        SubtitleTrackInfo(id = lang, languageCode = lang, label = null, isForced = false,
+            downloadableAuthored = this?.get(lang).orEmpty().any { it.ext in listOf("vtt", "srt") && it.url?.startsWith("https://") == true })
     }

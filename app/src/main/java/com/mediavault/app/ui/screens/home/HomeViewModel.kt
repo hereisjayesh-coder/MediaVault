@@ -164,6 +164,12 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Single-select (radio) while [SelectedQualityState.includeMultipleAudio] is off — matches the pre-redesign audio picker's own behavior; toggling it on switches this to checkbox-style multi-select. */
+    fun onSubtitleSelected(language: String?) {
+        val media = (_uiState.value.result as? ExtractionResult.Single)?.media ?: return
+        if (language != null && media.subtitleTracks.none { it.languageCode == language && it.downloadableAuthored }) return
+        _uiState.update { it.copy(selectedQuality = it.selectedQuality.copy(subtitleLanguage = language), justQueued = false) }
+    }
+
     fun onAudioTrackToggled(formatId: String) {
         _uiState.update {
             val current = it.selectedQuality
@@ -257,6 +263,7 @@ class HomeViewModel @Inject constructor(
                 taskId = UUID.randomUUID().toString(),
                 sourceUrl = sourceUrl,
                 formatId = primaryFormatId,
+                subtitleLanguage = if (selection.videoFormat != null) _uiState.value.selectedQuality.subtitleLanguage?.takeIf { lang -> media.subtitleTracks.any { it.downloadableAuthored && it.languageCode == lang } } else null,
                 audioTracks = selection.audioFormats.map { SelectedAudioTrack(it.formatId, it.languageCode) }.takeIf { selection.requiresProcessing }.orEmpty(),
                 title = media.title,
                 sourceName = media.sourceName,

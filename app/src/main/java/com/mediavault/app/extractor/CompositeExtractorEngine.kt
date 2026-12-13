@@ -94,6 +94,12 @@ class CompositeExtractorEngine @Inject constructor(
             ?: engineForSourceUrl[request.sourceUrl]
             ?: orderedEngines.firstOrNull { it.canHandle(request.sourceUrl) }
 
+    override suspend fun downloadAuthoredSubtitle(sourceUrl: String, language: String, destinationBase: String, taskId: String): AppResult<String> {
+        val engine = engineForSourceUrl[sourceUrl] ?: orderedEngines.firstOrNull { it.canHandle(sourceUrl) }
+            ?: return AppResult.Failure(UNRECOGNIZED_URL_ERROR)
+        return engine.downloadAuthoredSubtitle(sourceUrl, language, destinationBase, taskId)
+    }
+
     override suspend fun cancel(taskId: String) {
         // Cheap and safe to broadcast: each backend's own cancel() is a documented no-op for
         // an id it doesn't recognize.

@@ -20,6 +20,7 @@ import com.mediavault.core.domain.download.DownloadEngine
 import com.mediavault.core.domain.download.DownloadProgress
 import com.mediavault.core.domain.download.DownloadRequest
 import com.mediavault.core.domain.download.PlaylistDownloadRequest
+import com.mediavault.core.domain.download.NativeAudioPreference
 import com.mediavault.core.domain.download.QualityDescriptor
 import com.mediavault.core.domain.download.QualityTier
 import com.mediavault.core.domain.download.ResolvedSelection
@@ -36,6 +37,7 @@ import com.mediavault.core.domain.processing.MediaProcessor
 import com.mediavault.core.domain.processing.MergeRequest
 import com.mediavault.core.domain.processing.ProcessingEvent
 import com.mediavault.core.model.DownloadStatus
+import com.mediavault.core.model.NetworkType
 import com.mediavault.core.model.MediaType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -46,13 +48,13 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -77,8 +79,26 @@ class MediaVaultDownloadEngine @Inject constructor(
 ) : DownloadEngine {
 
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val activeJobs = ConcurrentHashMap<String, Job>()
-    private val queueMutex = Mutex()
+    private var networkWakeJob: Job? = null
+    private val queue = SerialDownloadQueue(
+        scope = engineScope,
+        id = { task: DownloadTaskEntity -> task.id },
+        next = { waiting ->
+            dao.getByStatuses(listOf(DownloadStatus.QUEUED)).firstOrNull { it.id !in waiting }
+        },
+        run = { selected ->
+            val current = dao.getById(selected.id)
+            if (current == null || current.status != DownloadStatus.QUEUED) false
+            else try {
+                runDownload(current)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                fail(current.id, AppError.Unknown(error.message ?: "Download failed.", error))
+                false
+            }
+        },
+    )
 
     /** taskId -> most recent speed/ETA from the extractor's own progress hooks — see
      * [DownloadThroughput]'s own KDoc for why this is in-memory only, never persisted. */
@@ -101,6 +121,13 @@ class MediaVaultDownloadEngine @Inject constructor(
             val stuckPlaylistIds = dao.getByStatuses(listOf(DownloadStatus.ANALYZING)).playlistIdsNeedingResolution()
             stuckPlaylistIds.forEach { resolvePlaylistFormats(it) }
             processQueue()
+            if (networkWakeJob == null) {
+                networkWakeJob = engineScope.launch {
+                    networkPolicyManager.observeNetworkType().distinctUntilChanged().collect { network ->
+                        if (network == NetworkType.WIFI) queue.wake(policyChanged = true)
+                    }
+                }
+            }
         }
     }
 
@@ -111,6 +138,7 @@ class MediaVaultDownloadEngine @Inject constructor(
                 DownloadTaskEntity(
                     id = request.taskId,
                     sourceUrl = request.sourceUrl,
+                    subtitleLanguage = request.subtitleLanguage,
                     title = request.title,
                     sourceName = request.sourceName,
                     thumbnailUrl = request.thumbnailUrl,
@@ -258,6 +286,7 @@ class MediaVaultDownloadEngine @Inject constructor(
         } else {
             dao.update(task.copy(status = DownloadStatus.PAUSED, updatedAtEpochMs = System.currentTimeMillis()))
         }
+        queue.cancel(task.id)
     }
 
     override fun resume(taskId: String) {
@@ -286,7 +315,6 @@ class MediaVaultDownloadEngine @Inject constructor(
     private suspend fun cancelTask(task: DownloadTaskEntity) {
         extractorEngine.cancel(task.id)
         mediaProcessor.cancel(task.id)
-        activeJobs[task.id]?.cancel()
         liveThroughput.remove(task.id)
         if (task.status == DownloadStatus.COMPLETED || task.status == DownloadStatus.CANCELLED) return
         task.localCachePath?.let { runCatching { File(it).delete() } }
@@ -298,6 +326,7 @@ class MediaVaultDownloadEngine @Inject constructor(
                 updatedAtEpochMs = System.currentTimeMillis(),
             ),
         )
+        queue.cancel(task.id)
     }
 
     override fun retry(taskId: String) {
@@ -306,7 +335,7 @@ class MediaVaultDownloadEngine @Inject constructor(
             retryTask(task)
             foregroundServiceStarter.start()
             task.playlistId?.let { resolvePlaylistFormats(it) }
-            processQueue()
+            queue.wake(policyChanged = true)
         }
     }
 
@@ -317,7 +346,7 @@ class MediaVaultDownloadEngine @Inject constructor(
                 .forEach { retryTask(it) }
             foregroundServiceStarter.start()
             resolvePlaylistFormats(playlistId)
-            processQueue()
+            queue.wake(policyChanged = true)
         }
     }
 
@@ -351,34 +380,21 @@ class MediaVaultDownloadEngine @Inject constructor(
 
     // --- Queue processing -------------------------------------------------------------------
 
-    private suspend fun processQueue() {
-        val next = queueMutex.withLock {
-            val running = dao.getByStatuses(listOf(DownloadStatus.DOWNLOADING, DownloadStatus.PROCESSING, DownloadStatus.MERGING))
-            if (running.isNotEmpty()) return
-            dao.getByStatuses(listOf(DownloadStatus.QUEUED)).firstOrNull()
-        } ?: return
+    private suspend fun processQueue() = queue.wake()
 
-        val job = engineScope.launch { runDownload(next) }
-        activeJobs[next.id] = job
-        job.invokeOnCompletion {
-            activeJobs.remove(next.id)
-            engineScope.launch { processQueue() }
-        }
-    }
-
-    private suspend fun runDownload(task: DownloadTaskEntity) {
+    private suspend fun runDownload(task: DownloadTaskEntity): Boolean {
         val decision = networkPolicyManager.evaluate(task.totalBytes ?: 0L)
         when (decision) {
             is NetworkPolicyDecision.Block -> {
                 fail(task.id, AppError.Network(decision.reason))
-                return
+                return false
             }
             is NetworkPolicyDecision.QueueForWifi -> {
-                // Leave it QUEUED — the user (or a future auto-retry-on-Wi-Fi) can retry later.
+                // Persist QUEUED, but exclude it from selection until a Wi-Fi wake.
                 updateTask(task.id) {
                     it.copy(errorMessage = "Waiting for Wi-Fi — this exceeds your per-download mobile-data limit.")
                 }
-                return
+                return true
             }
             is NetworkPolicyDecision.Warn, NetworkPolicyDecision.Allow -> Unit
         }
@@ -386,21 +402,23 @@ class MediaVaultDownloadEngine @Inject constructor(
         val expected = task.totalBytes ?: 0L
         if (expected > 0 && deviceStatusProvider.freeStorageBytes() < expected) {
             fail(task.id, AppError.Storage("Not enough free storage for this download."))
-            return
+            return false
         }
 
+        foregroundServiceStarter.start()
         if (!task.audioFormatIds.isNullOrBlank()) {
             runSplitStreamDownload(task)
         } else {
             runSingleStreamDownload(task)
         }
+        return false
     }
 
     /** The original, unmodified direct-download path — a muxed or audio-only format downloaded straight to its final container, no processing. */
     private suspend fun runSingleStreamDownload(task: DownloadTaskEntity) {
         val cachePath = task.localCachePath
             ?: File(context.cacheDir, "downloads/${task.id}.${task.container ?: "bin"}").path
-        updateTask(task.id) { it.copy(status = DownloadStatus.DOWNLOADING, localCachePath = cachePath) }
+        updateTask(task.id) { it.copy(status = DownloadStatus.DOWNLOADING, localCachePath = cachePath, errorMessage = null) }
 
         val request = ExtractionRequest(
             taskId = task.id,
@@ -592,6 +610,13 @@ class MediaVaultDownloadEngine @Inject constructor(
         updateTask(taskId) { it.copy(status = DownloadStatus.PROCESSING) }
         val task = dao.getById(taskId) ?: return
 
+        val subtitlePath = task.subtitleLanguage?.let { language ->
+            val base = File(mediaVaultStorage.mediaDirectory(), "caption-${task.id}").path
+            when (val result = extractorEngine.downloadAuthoredSubtitle(task.sourceUrl, language, base, task.id)) {
+                is AppResult.Success -> result.data
+                is AppResult.Failure -> { fail(taskId, result.error); return }
+            }
+        }
         val finalUri = try {
             withContext(Dispatchers.IO) { copyToDestination(task, cacheOutputPath) }
         } catch (e: Exception) {
@@ -603,6 +628,8 @@ class MediaVaultDownloadEngine @Inject constructor(
         val completed = task.copy(
             status = DownloadStatus.COMPLETED,
             destinationUri = finalUri,
+            subtitleUri = subtitlePath?.let { Uri.fromFile(File(it)).toString() },
+            subtitleMimeType = subtitlePath?.let { if (it.endsWith(".vtt")) "text/vtt" else "application/x-subrip" },
             localCachePath = null,
             audioLocalCachePaths = null,
             errorMessage = null,
@@ -696,6 +723,10 @@ internal fun buildPlaylistTaskEntities(
         playlistTitle = request.playlistTitle,
         playlistThumbnailUrl = request.playlistThumbnailUrl,
         qualityTier = request.qualityDescriptor.tier?.name,
+        nativeAudioContainer = request.qualityDescriptor.nativeAudio?.container,
+        nativeAudioCodec = request.qualityDescriptor.nativeAudio?.codec,
+        nativeAudioLanguage = request.qualityDescriptor.nativeAudio?.languageCode,
+        nativeAudioMaxBitrate = request.qualityDescriptor.nativeAudio?.maxBitrateKbps,
         qualityAudioLanguageCodes = request.qualityDescriptor.audioLanguageCodes.joinForColumn(),
         durationSeconds = item.durationSeconds,
         resolutionLabel = null, // unknown until this item's own format resolves
@@ -751,9 +782,12 @@ internal fun List<DownloadTaskEntity>.playlistIdsNeedingResolution(): List<Strin
  * genuinely new playlist task always has both fields written by [buildPlaylistTaskEntities] at
  * enqueue time.
  */
-private fun DownloadTaskEntity.toQualityDescriptor(): QualityDescriptor = QualityDescriptor(
+internal fun DownloadTaskEntity.toQualityDescriptor(): QualityDescriptor = QualityDescriptor(
     tier = qualityTier?.let { name -> runCatching { QualityTier.valueOf(name) }.getOrNull() },
     audioLanguageCodes = qualityAudioLanguageCodes.splitColumn(),
+    nativeAudio = nativeAudioContainer?.let {
+        NativeAudioPreference(nativeAudioLanguage, it, nativeAudioCodec, nativeAudioMaxBitrate)
+    },
 )
 
 /** Speed/ETA are yt-dlp hook values for the current instant — meaningless to persist past a
@@ -787,6 +821,9 @@ internal fun buildMediaItemEntity(task: DownloadTaskEntity, mediaUri: String, id
         id = id,
         title = task.title ?: "Untitled",
         mediaUri = mediaUri,
+        subtitleUri = task.subtitleUri,
+        subtitleLanguage = task.subtitleLanguage,
+        subtitleMimeType = task.subtitleMimeType,
         mediaType = task.mediaType,
         durationMs = task.durationSeconds?.let { it * 1000 },
         sizeBytes = task.bytesTransferred,

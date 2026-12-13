@@ -73,6 +73,7 @@ data class DownloadRequest(
      * one final file, never a separate file per track.
      */
     val audioTracks: List<SelectedAudioTrack> = emptyList(),
+    val subtitleLanguage: String? = null,
     val title: String,
     val sourceName: String?,
     val thumbnailUrl: String?,

@@ -2,6 +2,7 @@ package com.mediavault.app.ui.screens.player
 
 import android.app.Activity
 import android.app.PictureInPictureParams
+import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.util.Rational
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.Pause
@@ -79,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -311,6 +314,7 @@ private fun PlayerScreenContent(
     }
 
     val isInPip = LocalIsInPictureInPicture.current
+    val overlayLayout = useOverlayPlayer(uiState.isFullscreen, LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE, isInPip)
     val ratio = uiState.playback?.videoAspectRatio ?: DEFAULT_ASPECT_RATIO
 
     if (uiState.showDetails) {
@@ -320,22 +324,23 @@ private fun PlayerScreenContent(
     // Only fullscreen/PiP claim the whole screen as a black media surface — the embedded
     // layout keeps the normal light background outside the video's own (black) bounds, so
     // there is never a stray black area beyond what the video itself actually occupies.
-    val rootBackground = if (uiState.isFullscreen || isInPip) Color.Black else MaterialTheme.colorScheme.background
+    val rootBackground = if (overlayLayout) Color.Black else MaterialTheme.colorScheme.background
     // Fullscreen/PiP deliberately draw edge-to-edge with no inset padding — that's the entire
     // point of "true fullscreen." Embedded mode keeps real system bars visible, so its own
     // content must stay clear of them.
     val insetsModifier = if (uiState.isFullscreen || isInPip) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()
     Box(Modifier.fillMaxSize().background(rootBackground).then(insetsModifier)) {
         Column(Modifier.fillMaxSize()) {
-            if (!uiState.isFullscreen && !isInPip) {
+            if (!overlayLayout) {
                 PlayerTopBar(title = item.title, onBackToLibrary = onBackToLibrary)
             }
 
             VideoArea(
                 ratio = ratio,
-                isFullscreen = uiState.isFullscreen,
+                isFullscreen = overlayLayout,
                 resizeMode = uiState.resizeMode,
                 subtitleStyle = uiState.subtitleStyle,
+                subtitleBottomPadding = subtitleBottomPaddingFraction(overlayLayout, uiState.controlsVisible, isInPip),
                 isInPip = isInPip,
                 isLoadingFrame = uiState.playback == null,
                 onAttachSurface = onAttachSurface,
@@ -346,7 +351,7 @@ private fun PlayerScreenContent(
             )
 
             val playbackErrorMessage = uiState.playback?.errorMessage
-            if (!uiState.isFullscreen && playbackErrorMessage != null) {
+            if (!overlayLayout && playbackErrorMessage != null) {
                 Text(
                     text = playbackErrorMessage,
                     color = MaterialTheme.colorScheme.error,
@@ -355,7 +360,7 @@ private fun PlayerScreenContent(
                 )
             }
 
-            if (!uiState.isFullscreen && !isInPip) {
+            if (!overlayLayout) {
                 PlayerControlsPanel(
                     uiState = uiState,
                     onPlayPauseToggled = onPlayPauseToggled,
@@ -383,7 +388,16 @@ private fun PlayerScreenContent(
         // The video itself stays true edge-to-edge; only these control surfaces are inset-safe
         // (statusBars/navigationBars/displayCutout) so buttons never sit under a notch, punch
         // hole, or gesture-nav area in either portrait or landscape.
-        if (uiState.isFullscreen && !isInPip) {
+        if (overlayLayout && !isInPip) {
+            AnimatedVisibility(
+                visible = uiState.controlsVisible,
+                enter = fadeIn(), exit = fadeOut(),
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                Surface(modifier = Modifier.width(280.dp), color = Color.Black.copy(alpha = 0.35f), shape = CircleShape) {
+                    TransportRow(uiState, onPlayPauseToggled, onSeekBy, onNext, onPrevious, Color.White)
+                }
+            }
             AnimatedVisibility(
                 visible = uiState.controlsVisible,
                 enter = fadeIn(),
@@ -600,7 +614,7 @@ private fun AudioControlsPanel(
             // Same gate as the video panel — only shown when the stream actually carries more
             // than one audio track, never speculatively.
             val audioTracks = playback?.availableAudioTracks.orEmpty()
-            if (audioTracks.size > 1) {
+            if (audioTracks.isNotEmpty()) {
                 AudioTrackMenu(audioTracks, playback?.selectedAudioTrackId, onAudioTrackSelected, textColor)
             }
             IconButton(onClick = onLoopToggled) {
@@ -624,7 +638,7 @@ private fun PlayerTopBar(title: String, onBackToLibrary: () -> Unit, isOverlay: 
         modifier = Modifier
             .fillMaxWidth()
             .then(if (isOverlay) Modifier else Modifier.background(MaterialTheme.colorScheme.background))
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = if (isOverlay) 0.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -640,6 +654,7 @@ private fun PlayerTopBar(title: String, onBackToLibrary: () -> Unit, isOverlay: 
             style = MaterialTheme.typography.titleMedium,
             color = if (isOverlay) Color.White else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
     }
@@ -669,6 +684,7 @@ private fun ColumnScope.VideoArea(
     isFullscreen: Boolean,
     resizeMode: VideoResizeMode,
     subtitleStyle: SubtitleStyle,
+    subtitleBottomPadding: Float,
     isInPip: Boolean,
     isLoadingFrame: Boolean,
     onAttachSurface: (PlayerView) -> Unit,
@@ -757,7 +773,7 @@ private fun ColumnScope.VideoArea(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val (width, height) = fitWithinBounds(maxWidth, maxHeight, ratio)
-                VideoSurface(resizeMode, subtitleStyle, isInPip, onAttachSurface, Modifier.width(width).height(height))
+                VideoSurface(resizeMode, subtitleStyle, subtitleBottomPadding, isInPip, onAttachSurface, Modifier.width(width).height(height))
                 if (isLoadingFrame) CircularProgressIndicator(color = Color.White)
             }
             SeekFeedbackOverlay(seekFeedback?.deltaMs)
@@ -787,7 +803,7 @@ private fun ColumnScope.VideoArea(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).aspectRatio(ratio).background(Color.Black).then(gestureModifier),
             contentAlignment = Alignment.Center,
         ) {
-            VideoSurface(resizeMode, subtitleStyle, isInPip, onAttachSurface, Modifier.fillMaxSize())
+            VideoSurface(resizeMode, subtitleStyle, subtitleBottomPadding, isInPip, onAttachSurface, Modifier.fillMaxSize())
             if (isLoadingFrame) CircularProgressIndicator(color = Color.White)
             SeekFeedbackOverlay(seekFeedback?.deltaMs)
             SpeedBoostOverlay(isSpeedBoosting)
@@ -854,6 +870,7 @@ private fun BoxScope.SpeedBoostOverlay(visible: Boolean) {
 private fun VideoSurface(
     resizeMode: VideoResizeMode,
     subtitleStyle: SubtitleStyle,
+    subtitleBottomPadding: Float,
     isInPip: Boolean,
     onAttachSurface: (PlayerView) -> Unit,
     modifier: Modifier,
@@ -884,6 +901,7 @@ private fun VideoSurface(
             // control to Media3's built-in minimal controller for the duration of PiP only.
             playerView.useController = isInPip
             playerView.resizeMode = resizeMode.toMedia3ResizeMode()
+            playerView.subtitleView?.setBottomPaddingFraction(subtitleBottomPadding)
             playerView.subtitleView?.setStyle(subtitleStyle.toSpec().toCaptionStyleCompat())
         },
         modifier = modifier,
@@ -1017,6 +1035,7 @@ private fun PlayerControlsPanel(
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
     overlayStyle: Boolean,
 ) {
+    var extrasVisible by remember { mutableStateOf(false) }
     val playback = uiState.playback
     val textColor = if (overlayStyle) Color.White else MaterialTheme.colorScheme.onSurface
     val subtleTextColor = if (overlayStyle) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1025,11 +1044,14 @@ private fun PlayerControlsPanel(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (overlayStyle) Modifier else Modifier.background(MaterialTheme.colorScheme.background))
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = if (overlayStyle) 0.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        ScrubberAndTimeRow(uiState, onSeek, textColor = subtleTextColor)
-        TransportRow(uiState, onPlayPauseToggled, onSeekBy, onNext, onPrevious, textColor)
+        if (overlayStyle) CompactScrubber(uiState, onSeek, subtleTextColor)
+        else {
+            ScrubberAndTimeRow(uiState, onSeek, textColor = subtleTextColor)
+            TransportRow(uiState, onPlayPauseToggled, onSeekBy, onNext, onPrevious, textColor)
+        }
 
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val audioTracks = playback?.availableAudioTracks.orEmpty()
@@ -1039,7 +1061,7 @@ private fun PlayerControlsPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SpeedMenu(playback?.playbackSpeed ?: 1f, onSpeedSelected, textColor)
-                if (audioTracks.size > 1) {
+                if (audioTracks.isNotEmpty()) {
                     AudioTrackMenu(audioTracks, playback?.selectedAudioTrackId, onAudioTrackSelected, textColor)
                 }
                 if (subtitleTracks.isNotEmpty()) {
@@ -1052,6 +1074,13 @@ private fun PlayerControlsPanel(
                         tint = textColor,
                     )
                 }
+                if (subtitleTracks.isEmpty()) PopupMenuButton(Icons.Default.ClosedCaption, "Subtitles", textColor) { _ ->
+                    DropdownMenuItem(text = { Text("No embedded subtitles in this file") }, onClick = {}, enabled = false)
+                }
+                if (overlayStyle) IconButton(onClick = { extrasVisible = !extrasVisible }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More player controls", tint = textColor)
+                }
+                if (!overlayStyle || extrasVisible) {
                 ResizeModeMenu(uiState.resizeMode, onResizeModeSelected, textColor)
                 IconButton(onClick = onLoopToggled) {
                     Icon(
@@ -1064,6 +1093,7 @@ private fun PlayerControlsPanel(
                 PipButton(playback?.videoAspectRatio ?: DEFAULT_ASPECT_RATIO, textColor)
                 IconButton(onClick = { onDetailsToggled(true) }) {
                     Icon(Icons.Default.Info, contentDescription = stringResource(R.string.player_details), tint = textColor)
+                }
                 }
             }
             IconButton(onClick = onFullscreenToggled) {
@@ -1260,4 +1290,20 @@ private fun clampedPipRatio(ratio: Float): Rational {
 /** Never guesses a language — falls back to a plain index label when the source gave us no metadata. */
 @Composable
 private fun trackLabel(label: String?, languageCode: String?, index: Int): String =
-    label ?: languageCode ?: stringResource(R.string.player_track_generic, index + 1)
+    readableTrackLabel(label, languageCode, stringResource(R.string.player_track_generic, index + 1))
+
+@Composable
+private fun CompactScrubber(uiState: PlayerUiState, onSeek: (Long) -> Unit, tint: Color) {
+    var dragging by remember { mutableStateOf(false) }
+    var position by remember { mutableFloatStateOf(0f) }
+    val duration = (uiState.playback?.durationMs ?: 0L).coerceAtLeast(1L).toFloat()
+    val shown = if (dragging) position else (uiState.playback?.positionMs ?: 0L).toFloat()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(formatDurationLabel((shown / 1000).toLong()) ?: "0:00", color = tint, style = MaterialTheme.typography.labelSmall)
+        Slider(value = shown.coerceIn(0f, duration), valueRange = 0f..duration,
+            onValueChange = { dragging = true; position = it },
+            onValueChangeFinished = { onSeek(position.toLong()); dragging = false },
+            modifier = Modifier.weight(1f))
+        Text(formatDurationLabel((duration / 1000).toLong()) ?: "0:00", color = tint, style = MaterialTheme.typography.labelSmall)
+    }
+}

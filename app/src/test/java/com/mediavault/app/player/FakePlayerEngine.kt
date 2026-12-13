@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 
 class FakePlayerEngine : PlayerEngine {
     val prepareCalls = mutableListOf<String>()
+    var preparedSubtitle: com.mediavault.core.domain.player.ExternalSubtitle? = null
     val seekCalls = mutableListOf<Long>()
     var playCalled = false
     var pauseCalled = false
@@ -29,6 +30,11 @@ class FakePlayerEngine : PlayerEngine {
 
     override fun prepare(mediaUri: String) {
         prepareCalls.add(mediaUri)
+    }
+
+    override fun prepare(mediaUri: String, subtitle: com.mediavault.core.domain.player.ExternalSubtitle?) {
+        preparedSubtitle = subtitle
+        prepare(mediaUri)
     }
 
     override fun play() {

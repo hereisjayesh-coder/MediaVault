@@ -330,4 +330,21 @@ class MediaVaultDownloadEngineTest {
 
         assertNull(task.preferredEngineIdOrNull())
     }
+
+    @Test fun `native audio preference survives persisted playlist task round trip`() {
+        val preference = com.mediavault.core.domain.download.NativeAudioPreference(null, "webm", "opus", 131)
+        val descriptor = QualityDescriptor(null, emptyList(), preference)
+        val tasks = buildPlaylistTaskEntities(request(listOf(item("a", 1))).copy(qualityDescriptor = descriptor), emptySet(), 1L)
+        assertEquals(descriptor, tasks.single().toQualityDescriptor())
+    }
+
+    @Test fun `completed caption association reaches library without changing media uri`() {
+        val task = sampleTask(DownloadStatus.COMPLETED).copy(
+            subtitleLanguage = "hi", subtitleUri = "file:///private/caption.vtt", subtitleMimeType = "text/vtt")
+        val media = buildMediaItemEntity(task, "file:///private/video.mkv", "m", 1L)
+        assertEquals("hi", media.subtitleLanguage)
+        assertEquals("file:///private/caption.vtt", media.subtitleUri)
+        assertEquals("text/vtt", media.subtitleMimeType)
+        assertEquals("file:///private/video.mkv", media.mediaUri)
+    }
 }

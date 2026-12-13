@@ -24,6 +24,7 @@ data class VideoQualityGroup(
 data class FormatSelectionModel(
     val videoQualityGroups: List<VideoQualityGroup>,
     val audioTracks: List<MediaFormat>,
+    val standaloneAudioTracks: List<MediaFormat> = audioTracks,
 )
 
 /**
@@ -50,7 +51,7 @@ fun List<MediaFormat>.toFormatSelectionModel(): FormatSelectionModel {
 
     val audioTracks = audioOnlyFormats.bestPerLanguage()
 
-    return FormatSelectionModel(videoQualityGroups, audioTracks)
+    return FormatSelectionModel(videoQualityGroups, audioTracks, audioOnlyFormats.distinctNativeAudio())
 }
 
 /**
@@ -166,3 +167,12 @@ private fun singlePairContainer(video: MediaFormat, audio: MediaFormat): String 
     video.container == "webm" && audio.container == "webm" -> "webm"
     else -> "mkv"
 }
+
+/** Preserve distinct native choices. Only identical IDs/metadata are collapsed: equal bitrate
+ * alone cannot establish equivalence (different tracks, protocols or channel layouts may exist). */
+private fun List<MediaFormat>.distinctNativeAudio(): List<MediaFormat> =
+    distinct().sortedWith(compareBy<MediaFormat> { it.languageCode ?: "" }
+        .thenBy { it.container.lowercase() }
+        .thenBy { it.audioCodec ?: "" }
+        .thenByDescending { it.bitrateKbps ?: -1 }
+        .thenBy { it.formatId })

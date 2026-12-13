@@ -713,4 +713,14 @@ class PlayerViewModelTest {
         assertTrue(viewModel.uiState.value.isAudioOnly)
         viewModel.cancelBackgroundWorkForTesting()
     }
+
+    @Test
+    fun `persisted authored sidecar is passed to actual playback preparation`() = runTest {
+        libraryRepository.setItems(listOf(item("a").copy(subtitleUri = "file:///private/caption.vtt", subtitleMimeType = "text/vtt", subtitleLanguage = "hi")))
+        val viewModel = viewModel("a")
+        dispatcher.scheduler.runCurrent()
+        assertEquals("file:///private/caption.vtt", engine.preparedSubtitle?.uri)
+        assertEquals("hi", engine.preparedSubtitle?.language)
+        viewModel.cancelBackgroundWorkForTesting()
+    }
 }

@@ -52,8 +52,16 @@ class Media3PlayerEngine(context: Context) : PlayerEngine {
      */
     val rawPlayer: Player get() = player
 
-    override fun prepare(mediaUri: String) {
-        player.setMediaItem(MediaItem.fromUri(mediaUri))
+    override fun prepare(mediaUri: String) = prepare(mediaUri, null)
+
+    override fun prepare(mediaUri: String, subtitle: com.mediavault.core.domain.player.ExternalSubtitle?) {
+        val media = MediaItem.Builder().setUri(mediaUri)
+        if (subtitle != null) media.setSubtitleConfigurations(listOf(
+            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitle.uri))
+                .setMimeType(subtitle.mimeType).setLanguage(subtitle.language)
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build(),
+        ))
+        player.setMediaItem(media.build())
         player.prepare()
     }
 

@@ -85,6 +85,10 @@ data class DownloadTaskEntity(
      * physical column from prior migrations to stay represented in the entity one way or another.
      */
     val qualityContainer: String? = null,
+    val nativeAudioContainer: String? = null,
+    val nativeAudioCodec: String? = null,
+    val nativeAudioLanguage: String? = null,
+    val nativeAudioMaxBitrate: Int? = null,
     val qualityHasVideo: Boolean? = null,
     val qualityHasAudio: Boolean? = null,
     val qualityRequiresProcessing: Boolean? = null,
@@ -97,6 +101,9 @@ data class DownloadTaskEntity(
     val resolutionLabel: String? = null,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    val subtitleLanguage: String? = null,
+    val subtitleUri: String? = null,
+    val subtitleMimeType: String? = null,
 )
 
 private const val LIST_COLUMN_DELIMITER = ","

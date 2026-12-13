@@ -179,6 +179,18 @@ class YtDlpExtractorEngine @Inject constructor(
      * thread interruption racing against Python bytecode boundaries (best-effort fallback, kept
      * as a safety net for calls that never reach a hook, like [analyze]).
      */
+    override suspend fun downloadAuthoredSubtitle(sourceUrl: String, language: String, destinationBase: String, taskId: String): AppResult<String> = try {
+        val module = ensureModule()
+        val path = runOnWorkerThread(taskId) {
+            module.callAttr("download_authored_subtitle", sourceUrl, language, destinationBase).toString()
+        }
+        AppResult.Success(path)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        AppResult.Failure(AppError.Unknown("Selected authored subtitles could not be downloaded: ${error.message}", error))
+    }
+
     override suspend fun cancel(taskId: String) {
         activeCalls[taskId]?.interrupt()
         val module = bridgeModule ?: return

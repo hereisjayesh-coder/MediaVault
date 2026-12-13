@@ -129,6 +129,7 @@ fun HomeScreen(
                 onVariantSelected = viewModel::onVideoVariantSelected,
                 onIncludeMultipleAudioToggled = viewModel::onIncludeMultipleAudioToggled,
                 onAudioTrackToggled = viewModel::onAudioTrackToggled,
+                onSubtitleSelected = viewModel::onSubtitleSelected,
             )
         },
         onDownloadClicked = viewModel::onDownloadClicked,
@@ -702,6 +703,24 @@ private fun AnalysisResultCard(
 
         if (formatSelection != null) {
             QualityPickerSection(model = formatSelection, selection = selectedQuality, actions = actions)
+            if (selectedQuality.mode == DownloadMode.VIDEO) {
+                val captions = result.subtitleTracks.filter { it.downloadableAuthored }
+                Text("Authored subtitles (optional)", style = MaterialTheme.typography.labelLarge)
+                if (captions.isEmpty()) Text("No downloadable authored VTT/SRT captions reported by this source.", style = MaterialTheme.typography.bodySmall)
+                else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { FilterChip(selected = selectedQuality.subtitleLanguage == null,
+                            onClick = { actions.onSubtitleSelected(null) }, label = { Text("None") }) }
+                        items(captions) { caption ->
+                            FilterChip(selected = selectedQuality.subtitleLanguage == caption.languageCode,
+                                onClick = { actions.onSubtitleSelected(caption.languageCode) },
+                                label = { Text(audioLanguageDisplayName(caption.languageCode)) })
+                        }
+                    }
+                    Text("Saved privately for playback in MediaVault. Sharing/exporting the video does not include this sidecar.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
         }
     }
 }
@@ -758,7 +777,7 @@ private fun QualityPickerSection(
         }
     } else {
         Text(text = stringResource(R.string.home_native_audio_hint), style = MaterialTheme.typography.bodySmall)
-        AudioTrackSection(tracks = model.audioTracks, selection = selection, actions = actions)
+        NativeAudioSection(model.standaloneAudioTracks, selection, actions)
     }
 }
 
@@ -1378,4 +1397,25 @@ private fun NetworkWarningDialog(reason: String, onConfirm: () -> Unit, onDismis
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_cancel)) }
         },
     )
+}
+
+/** Fixed viewport inside the page: only visible native variants compose, even for many languages. */
+@Composable
+private fun NativeAudioSection(tracks: List<MediaFormat>, selection: SelectedQualityState, actions: QualityPickerActions) {
+    val groups = remember(tracks) { tracks.groupBy { it.languageCode } }
+    LazyColumn(modifier = Modifier.fillMaxWidth().height(280.dp)) {
+        groups.forEach { (language, variants) ->
+            item { Text(audioLanguageDisplayName(language), style = MaterialTheme.typography.labelLarge) }
+            items(variants) { track ->
+                DownloadOptionRow(
+                    title = track.container.uppercase() + " / " + (track.audioCodec ?: "?"),
+                    subtitle = audioTrackSubtitle(track) + " · ID " + track.formatId,
+                    isSelected = track.formatId in selection.selectedAudioFormatIds,
+                    isSelectable = true,
+                    unavailableReason = null,
+                    onClick = { actions.onAudioTrackToggled(track.formatId) },
+                )
+            }
+        }
+    }
 }

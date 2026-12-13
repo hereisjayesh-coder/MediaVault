@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 interface PlayerEngine {
 
     fun prepare(mediaUri: String)
+    fun prepare(mediaUri: String, subtitle: ExternalSubtitle?) { prepare(mediaUri) }
 
     fun play()
     fun pause()
@@ -69,3 +70,5 @@ data class PlaybackState(
      */
     val hasVideoTrack: Boolean? = null,
 )
+
+data class ExternalSubtitle(val uri: String, val mimeType: String, val language: String?)

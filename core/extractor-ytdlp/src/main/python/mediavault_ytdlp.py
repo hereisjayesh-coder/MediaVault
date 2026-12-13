@@ -214,3 +214,41 @@ def download(task_id, url, format_id, output_path):
         with _progress_lock:
             _progress_state.pop(task_id, None)
     return output_path
+
+
+def _choose_authored_subtitle(info, language):
+    """Only explicit authored captions, never automatic_captions or another language."""
+    candidates = (info.get("subtitles") or {}).get(language) or []
+    for extension in ("vtt", "srt"):
+        for entry in candidates:
+            if entry.get("ext") == extension and (entry.get("url") or "").startswith("https://"):
+                return entry
+    raise ValueError("Selected authored VTT/SRT captions are unavailable for this item.")
+
+
+def _validate_caption_bytes(data, extension):
+    if not data or len(data) > 2 * 1024 * 1024:
+        raise ValueError("Caption file is empty or exceeds the 2 MiB safety limit.")
+    import re
+    text = data.decode("utf-8-sig")
+    if not re.search(r"\d{2}:\d{2}(?::\d{2})?[.,]\d{3}\s+-->\s+\d{2}:\d{2}(?::\d{2})?[.,]\d{3}", text):
+        raise ValueError("Caption timing data is missing or invalid.")
+    if (extension == "vtt" and not text.lstrip().startswith("WEBVTT")) or "-->" not in text:
+        raise ValueError("Source did not return a valid caption text file.")
+    return text
+
+
+def download_authored_subtitle(url, language, destination_base):
+    # Re-resolve URLs at execution time: never persist expiring signed CDN URLs.
+    options = {"quiet": True, "no_warnings": True, "skip_download": True,
+               "noplaylist": True, "socket_timeout": 15, "retries": 1}
+    with yt_dlp.YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=False)
+        entry = _choose_authored_subtitle(info, language)
+        with ydl.urlopen(entry["url"]) as response:
+            data = response.read(2 * 1024 * 1024 + 1)
+        text = _validate_caption_bytes(data, entry["ext"])
+    path = destination_base + "." + entry["ext"]
+    with open(path, "w", encoding="utf-8", newline="\n") as output:
+        output.write(text)
+    return path

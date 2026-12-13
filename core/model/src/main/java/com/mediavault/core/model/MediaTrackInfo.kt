@@ -16,4 +16,5 @@ data class SubtitleTrackInfo(
     val languageCode: String?,
     val label: String?,
     val isForced: Boolean,
+    val downloadableAuthored: Boolean = false,
 )
