@@ -1,32 +1,47 @@
-# Status Saver: explicit-selection MVP
+# WhatsApp Status: local, explicit access
 
-## Entry point
-Home > WhatsApp Status Saver. Choose **Pick folder** or **Pick file**, select one media item, preview, then explicitly save. This is a local-media copy tool, not a WhatsApp account integration. There are no ads or analytics added by this feature.
+## Flow
+Home has one WhatsApp Status card. It opens a separate Photos/Videos thumbnail grid. Tap an item for preview, then use the large Save or Share buttons. Connect WhatsApp opens Android's folder picker; the screen explains that the chosen folder's read access is remembered on this device until Disconnect. No account sign-in or message access. Status functionality adds no network requests and works offline with files already on the phone; an independently selected cloud document provider may need its own connection, so Connect should target the on-device WhatsApp folder. It does not fetch unviewed remote statuses.
 
-## Privacy and access
-- Android's system picker supplies every input URI. No hardcoded WhatsApp path, message/account access, hidden search, recursive scan, background scan, all-files access or new storage permission.
-- No persistable URI permission is requested. Selection lasts only in memory; Clear selection cancels work and forgets the displayed URIs. The OS may retain temporary picker access until app/process lifetime ends; clearing UI is not an OS permission-revocation claim.
-- Folder loading checks at most 200 immediate entries and lists only declared supported media. Provider enumeration order is used; pick an individual file if it falls outside the first 200.
-- Android/provider restrictions can hide or reject `.Statuses`. Do not work around those restrictions: ask the sender to share the file, then use Pick file. Visibility does not confer permission to save someone else's content.
+## Privacy and storage
+- Only the explicitly chosen folder's first 200 immediate entries are enumerated, on this screen's load or user Refresh. No recursive/background scan, guessed WhatsApp path, broad storage permission or access-control workaround.
+- Connect requests only a persisted read grant for the exact selected tree. Its URI is saved in private `status_connection` preferences, excluded from cloud backup and device transfer. Disconnect releases that exact read grant, verifies it is gone, and removes the saved connection record. Revoked grants lead to reconnect guidance, not hidden retries.
+- Android/provider restrictions may hide `.Statuses`. A secondary help action offers choosing a sender-shared file instead. Single-file picks are not remembered.
+- MediaVault may retain local settings, downloads/history and thumbnail/cache data. This feature adds no uploads, ads, telemetry or remote collection. Android may back up other eligible app data according to device settings; it is not a claim that nothing is stored.
+- Share opens native ACTION_SEND chooser with only the selected document URI and temporary read flag/ClipData. No tree/root URI, write grant or automatic recipient/send. The receiving app controls any later upload/sharing. Preview closes before handoff.
 
-## Copy behavior
-- JPG, PNG, GIF, WEBP, MP4 and WEBM; nonempty, maximum 50 MB. Unknown metadata size is accepted only with a streaming byte cap. A lightweight signature check rejects obvious MIME/content mismatch, but is not a full media integrity/security scanner.
-- Copy uses a fixed 32 KiB buffer on IO, checks cancellation each read, and never alters the source. A cancelled provider operation must finish before a new operation is admitted. Provider calls can still block until the provider returns; no unbounded in-memory media copy.
-- Android 10+: a new app-owned pending MediaStore row under Pictures/MediaVault Status or Movies/MediaVault Status; publish only after copy. Failure before publication rolls back only that exact new output URI, never existing media. Publication is the commit point: a cancellation arriving during that provider call may still leave a completed gallery copy; the UI warns about this race. If provider rollback itself fails, an unpublished pending row may remain.
-- Android 8–9: system Save As instead of broad legacy permission. Gallery visibility is provider-dependent. A failed export may leave a partial newly created destination; no pre-existing/source file is deleted. Android's Create Document picker does not overwrite an existing name.
-- Preview is explicit, image decode requests a 720px output target, video starts paused and pauses on background/ends on dialog disposal. Preview is disabled for unknown/oversize metadata. The 50 MB streaming cap is enforced during copy, not during Coil/VideoView decoding; provider metadata can be wrong, so hostile-provider preview hardening and real low-RAM measurements remain release gates. Selection is not persisted across process death; user picks again. No automatic gallery save.
+## Limits and reliability
+- JPG, PNG, GIF, WEBP, MP4 and WEBM. Save requires nonempty content, up to 50 MB; actual streaming bytes and basic file signature are checked. Fixed 32 KiB copy buffer on IO.
+- A cancelled provider operation must finish before another starts. Blocking provider/native calls may not stop immediately. Cancellation during final gallery publication can still leave a completed copy; the UI says so.
+- Android10+: new scoped pending MediaStore output, published only after copy; failures before commit roll back only that exact new app-created output. No source/existing gallery file is changed.
+- Android8–9: user-selected Save As, no legacy broad permission. A failed save may leave a partial new destination, and Gallery visibility depends on provider.
+- Grid is lazy, image target 240px, video thumbnail extraction limited to two concurrent operations at 240x180 on API27+; API26 shows a video icon. Preview targets 720px images and pauses video on background/close. Unknown-size items are not decoded for preview. Provider metadata can be false; copy byte cap is not a decoder-input sandbox, and hostile-provider/real2GB tests remain release gates.
+- Selection is in-memory only, while the deliberately connected folder read grant persists. Saved gallery copies and shares survive Disconnect.
 
-## Verification / outstanding device QA
-Pure JVM tests cover MIME/size rules, actual container signatures, exact bytes, streaming cap, cancellation, empty stream, safe output names and bounded header reads. Android picker/provider/MediaStore behavior and preview remain **device-unverified** until tested using synthetic files only. No user's phone content has been accessed to implement this feature.
+## Updates
+Settings displays BuildConfig's installed version/build and opens only the official GitHub Releases page when Check for updates is tapped. No automatic check, download, installation or invented latest-version result. The browser needs connectivity to load that page.
 
-Required manual synthetic tests: picker cancel, denied/revoked grant, hidden status folder, >200 entries, selected JPG/MP4 preview, leave app while previewing, save success in Gallery, zero/oversized/misdeclared files, source disappears, full disk, cancel during copy, process death, API28 Save As. Confirm original bytes unchanged and no broad permission prompt. 2 GB device performance remains an open release gate.
+## Verification
+Previous checkpoint `f344d13`: 343 app +91 domain JVM tests passed; debug built. Its Home layout was checked on Pixel7a/Android17; [historical screenshot](HOME_VISUAL_VERIFICATION.md) is not evidence for this redesigned screen. Current redesign/debug source: offline debug build succeeded; 348 app + 91 domain = 439 JVM tests passed, zero failures/errors/skips. This includes tab rules, official update URL, cross-screen cancellation serialization and synthetic fixture-ID rejection. Device verification of the redesigned screen, persisted folder grants, actual preview/save/share and synthetic video remux is still pending.
 
-## Instagram
-Home's normal URL analysis already routes public post/Reel videos through yt-dlp and image-only/carousel fallback through anonymous Instaloader. No login/cookie import or private-account bypass. Source code existence is **not** a successful live Instagram test; not verified in this checkpoint. User needs an owned/authorized public test URL before a real source test. Recognition/support changes with the platform.
+Required synthetic device tests: connect/reopen/disconnect/revoked grant, file fallback, Photos/Videos filtering, preview rotation/background, Save, Share chooser cancel (no send), empty/oversized/unavailable media, disk full, blocked-provider cancel, process death, API28 Save As, screen-reader labels/font scaling. Do not browse personal WhatsApp/gallery data for QA. No2GB claim or all-platform guarantee.
 
-## Official references
+Instagram public-post/Reel adapters already exist (yt-dlp, anonymous Instaloader fallback); live success is not verified. Authentication/private/DRM restrictions are not bypassed; public visibility is not permission.
+
+## References
 - [Android Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)
 - [Android shared-media storage](https://developer.android.com/training/data-storage/shared/media)
-- [yt-dlp included extractors and availability warning](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
+- [yt-dlp extractor availability warning](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
 
-Build verification: offline app JVM suite passed 343 tests, zero failures/errors; domain baseline remains 91 passed (434 JVM total). The 11 StatusMediaPolicy tests include a cancellation-insensitive provider-work simulation. Debug assemble succeeded. This is build/unit verification, not Android picker or gallery end-to-end verification.
+## Debug-only synthetic device QA entry
+The verified debug build contains `StatusSaverQaActivity` protected by `android.permission.DUMP`, and a **non-exported** read-only private content provider. It supplies the document-query URI contract to the real StatusSaverScreen and StatusSaverViewModel, without becoming a system-wide document provider. Production pickers/flow are unchanged; release has neither component.
+
+Controlled commands (root tester only):
+```
+adb shell am start -n com.mediavault.app.debug/com.mediavault.app.qa.StatusSaverQaActivity --es fixture png
+adb shell am start -n com.mediavault.app.debug/com.mediavault.app.qa.StatusSaverQaActivity --es fixture mp4
+adb shell am start -n com.mediavault.app.debug/com.mediavault.app.qa.StatusSaverQaActivity --es fixture folder
+```
+Only these fixed enum values are accepted. No caller paths/URIs. The PNG is an app-generated 96x96 blue/yellow checkerboard. MP4 is a silent remux of the existing generated 14-second QA asset's H.264 track, with fixed sample/memory/output limits. Runtime uses only a fixed app-owned synthetic cache directory, no storage enumeration. Generation failure is surfaced rather than faking success; PNG can be tested separately if the device's Matroska extractor cannot remux the video.
+
+Tap Preview, close it, then Save to Gallery. This exercises the real picker-result handler, selection, preview and MediaStore copy path, but **not the Android system picker itself**. Gallery save uses the normal unique `Status_<UUID>` filename; only generated source content is used. No existing gallery/media query or deletion is needed for this test. The provider rejects all writes and unknown IDs. It is non-exported; temporary exact-document read sharing is allowed only after the user taps Share. This synthetic provider does not exercise a real persistable system-folder grant. Fixtures/cache/copies are not deleted automatically. A successful UI message means the real MediaStore insert/stream-copy/publish calls completed; visual Gallery enumeration is intentionally outside this test.

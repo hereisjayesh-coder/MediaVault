@@ -61,3 +61,8 @@ internal fun readStatusHeader(input: InputStream): ByteArray {
 /** A cancelled provider call may still be blocked; never admit overlapping replacement work. */
 internal fun canStartStatusWork(previous: kotlinx.coroutines.Job?): Boolean = previous == null || previous.isCompleted
 internal fun canPreviewStatus(size: Long?): Boolean = size != null && size in 1..STATUS_MAX_BYTES
+
+internal fun matchesStatusTab(mime: String, videos: Boolean): Boolean = mime in STATUS_MIME_TYPES && mime.startsWith(if (videos) "video/" else "image/")
+
+/** Also serializes provider operations across screen/ViewModel recreation. */
+internal val statusOperationMutex = kotlinx.coroutines.sync.Mutex()

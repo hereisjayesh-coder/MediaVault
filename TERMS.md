@@ -1,6 +1,6 @@
 # Terms of Use
 
-_Last updated: 2026-08-24_
+_Last updated: 2026-12-13_
 
 By using MediaVault, you agree to the following.
 
@@ -25,6 +25,14 @@ MediaVault. This includes complying with:
 MediaVault is not a piracy tool, is not marketed as one, and must not be used to
 infringe copyright or circumvent digital rights management (DRM). MediaVault does not
 implement DRM circumvention and will not implement it in the future.
+
+For WhatsApp Status Saver, only connect the status folder through Android's folder
+picker, and save or share an item only if you have the right to do so. Respect other
+people's privacy and get permission when needed. You can disconnect the folder at any
+time without deleting media you already saved. When you share an item through
+Android's chooser, MediaVault does not automatically send messages or upload it.
+The app you choose receives read access to that item and its terms and privacy policy
+apply. MediaVault is not affiliated with WhatsApp or Meta.
 
 ## 3. No warranty
 

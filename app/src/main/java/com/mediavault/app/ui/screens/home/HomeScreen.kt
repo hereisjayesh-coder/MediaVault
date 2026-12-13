@@ -96,6 +96,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToDestination: (MediaVaultDestination) -> Unit = {},
     onNavigateToSources: () -> Unit = {},
+    onNavigateToStatus: () -> Unit = {},
 ) {
     // Home's NavBackStackEntry (and this ViewModel) is never destroyed by a tab switch — it's
     // the nav graph's start destination, so MediaVaultNavHost's popUpTo always excludes it —
@@ -157,6 +158,7 @@ fun HomeScreen(
         onNetworkWarningDismissed = viewModel::onNetworkWarningDismissed,
         onNavigateToDestination = onNavigateToDestination,
         onNavigateToSources = onNavigateToSources,
+        onNavigateToStatus = onNavigateToStatus,
     )
 }
 
@@ -184,6 +186,7 @@ private fun HomeScreenContent(
     onNetworkWarningDismissed: () -> Unit,
     onNavigateToDestination: (MediaVaultDestination) -> Unit,
     onNavigateToSources: () -> Unit,
+    onNavigateToStatus: () -> Unit,
 ) {
     val showDiscovery = uiState.result == null && !uiState.isAnalyzing
     val selectedSelection = uiState.formatSelection?.resolve(uiState.selectedQuality)
@@ -218,7 +221,14 @@ private fun HomeScreenContent(
             }
 
             if (showDiscovery) {
-                item { com.mediavault.app.status.StatusSaverCard() }
+                item {
+                    Card(onClick = onNavigateToStatus, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Photo, contentDescription = null, modifier = Modifier.size(32.dp))
+                            Column { Text("WhatsApp Status", style = MaterialTheme.typography.titleMedium); Text("View, save or share photos and videos", style = MaterialTheme.typography.bodyMedium) }
+                        }
+                    }
+                }
                 item { Text("Public Instagram post or Reel: paste its link above. An adapter exists, but source access can fail. Private/login-gated content is not bypassed. Only save with permission.", style = MaterialTheme.typography.bodySmall) }
             }
 

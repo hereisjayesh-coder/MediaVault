@@ -1,18 +1,36 @@
 package com.mediavault.app.status
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -24,61 +42,130 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+private val thumbnailSlots = Semaphore(2)
 
 @Composable
-fun StatusSaverCard(viewModel: StatusSaverViewModel = hiltViewModel()) {
+fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPickers: Boolean = true, onBack: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var preview by remember { mutableStateOf(false) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) viewModel.pickFolder(uri) }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.pickFile(uri) }
+    var videoTab by rememberSaveable { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel, showPickers) { if(showPickers) viewModel.restoreConnection() }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) viewModel.connectFolder(uri) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { viewModel.pickFile(uri); videoTab = false } }
     val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let(viewModel::saveToDocument)
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("WhatsApp Status Saver", style = MaterialTheme.typography.titleMedium)
-            Text("Save media you have permission to keep. Pick a status folder or a file shared with you. No ads, messages, hidden scanning or remembered folder access.", style = MaterialTheme.typography.bodySmall)
-            Text("Android may hide or block .Statuses. If it is unavailable, use Pick file instead. Only the selected folder's first 200 immediate entries are checked; copy limit 50 MB.", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { folderPicker.launch(null) }, enabled = !state.busy) { Text("Pick folder") }
-                OutlinedButton(onClick = { filePicker.launch(STATUS_MIME_TYPES.toTypedArray()) }, enabled = !state.busy) { Text("Pick file") }
-            }
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (state.items.isNotEmpty()) {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
-                    items(state.items, key = { it.uri.toString() }) { item ->
-                        TextButton(onClick = { viewModel.select(item) }, enabled = !state.busy) {
-                            Text((if (state.selected == item) "Selected: " else "") + item.name, maxLines = 2)
-                        }
-                    }
-                }
-            }
-            state.selected?.let { item ->
-                Text("${item.mime} · ${item.bytes?.let { "${it / 1024} KB" } ?: "size checked while saving"}", style = MaterialTheme.typography.bodySmall)
-                if (!canPreviewStatus(item.bytes)) Text("Preview unavailable because the provider did not report a safe size. Save still checks the actual byte limit.", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { preview = true }, enabled = !state.busy && canPreviewStatus(item.bytes)) { Text("Preview") }
-                    Button(onClick = {
-                        if (Build.VERSION.SDK_INT >= 29) viewModel.saveToGallery()
-                        else savePicker.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE); type = item.mime
-                            putExtra(Intent.EXTRA_TITLE, statusOutputName(item.mime, "copy"))
-                        })
-                    }, enabled = !state.busy) { Text(if (Build.VERSION.SDK_INT >= 29) "Save to Gallery" else "Save as") }
-                }
-            }
-            if (state.items.isNotEmpty() || state.busy) TextButton(onClick = { preview = false; viewModel.disconnect() }) { Text(if (state.busy) "Cancel / clear selection" else "Clear selection") }
+    LaunchedEffect(state.items) {
+        if (state.items.size == 1) videoTab = state.items.first().mime.startsWith("video/")
+    }
+    val save: () -> Unit = {
+        state.selected?.let { item ->
+            preview = false
+            if (Build.VERSION.SDK_INT >= 29) viewModel.saveToGallery()
+            else savePicker.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE); type = item.mime
+                putExtra(Intent.EXTRA_TITLE, statusOutputName(item.mime, "copy"))
+            })
         }
     }
-    if (preview) state.selected?.let { item -> StatusPreview(item, onDismiss = { preview = false }) }
+    val share: () -> Unit = {
+        state.selected?.let { item ->
+            preview = false
+            try {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = item.mime
+                    putExtra(Intent.EXTRA_STREAM, item.uri)
+                    clipData = ClipData.newRawUri("Selected status", item.uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Share selected status"))
+            } catch (_: Exception) { viewModel.showMessage("Could not open sharing. Choose the file again, or save a copy first.") }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            Text("WhatsApp Status", style = MaterialTheme.typography.titleLarge)
+        }
+        if (showPickers) {
+            if (!state.connected) {
+                Button(onClick = { folderPicker.launch(null) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect WhatsApp") }
+                Text("Allow once to view statuses on your phone. Disconnect anytime.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = viewModel::refreshFolder, enabled = !state.busy) { Text("Refresh") }
+                    TextButton(onClick = viewModel::disconnectFolder, enabled = !state.busy) { Text("Disconnect") }
+                }
+            }
+            TextButton(onClick = { more = !more }) { Text(if(more) "Hide help" else "Need help connecting?") }
+            if (more) {
+                Text("Choose the WhatsApp status folder on this phone. Only files already on your phone appear. If Android hides .Statuses, ask the sender to share the file and choose it below. We never read messages.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { filePicker.launch(STATUS_MIME_TYPES.toTypedArray()) }, enabled = !state.busy) { Text("Choose a file instead") }
+            }
+        }
+        if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); TextButton(onClick = viewModel::disconnect) { Text("Cancel") } }
+        state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        TabRow(selectedTabIndex = if(videoTab) 1 else 0) {
+            Tab(selected = !videoTab, onClick = { videoTab = false; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Photos") })
+            Tab(selected = videoTab, onClick = { videoTab = true; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Videos") })
+        }
+        val visible = state.items.filter { matchesStatusTab(it.mime, videoTab) }
+        if (visible.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(if(state.busy) "Loading..." else if(!showPickers) "No generated items loaded." else if(state.connected || state.items.isNotEmpty()) "No ${if(videoTab) "videos" else "photos"} here. Try Refresh or choose a file." else "Connect to see your photos and videos.")
+        } else LazyVerticalGrid(columns = GridCells.Adaptive(100.dp), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(visible, key = { it.uri.toString() }) { item ->
+                Card(onClick = { viewModel.select(item); preview = canPreviewStatus(item.bytes); if(!preview) viewModel.showMessage("Preview is unavailable because the file size is unknown. You can still save or share the selected file.") }, enabled = !state.busy) {
+                    StatusThumbnail(item)
+                    Text(item.name, modifier = Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+        }
+        if(state.selected != null && !preview) Text("Selected: ${state.selected!!.name}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        if(state.selected != null && !preview) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            FilledTonalButton(onClick = save, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Download, null); Spacer(Modifier.width(8.dp)); Text("Save") }
+            FilledTonalButton(onClick = share, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Share") }
+        }
+        Text("Offline for files on your phone. No ads. Save only with permission.", style = MaterialTheme.typography.labelSmall)
+    }
+    if (preview) state.selected?.let { StatusPreview(it, { preview = false }, save, share, state.busy) }
 }
 
 @Composable
-private fun StatusPreview(item: StatusMedia, onDismiss: () -> Unit) {
+private fun StatusThumbnail(item: StatusMedia) {
+    val context = LocalContext.current
+    Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+        Icon(if(item.mime.startsWith("video/")) Icons.Default.PlayCircle else Icons.Default.Photo, contentDescription = "Preview ${item.name}", modifier = Modifier.size(40.dp))
+        if (canPreviewStatus(item.bytes)) {
+            if(item.mime.startsWith("image/")) AsyncImage(model = ImageRequest.Builder(context).data(item.uri).size(240,240).build(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else if(Build.VERSION.SDK_INT >= 27) {
+                val bitmap by produceState<Bitmap?>(null, item.uri) {
+                    value = withContext(Dispatchers.IO) { thumbnailSlots.withPermit {
+                        var retriever: MediaMetadataRetriever? = null
+                        try { retriever = MediaMetadataRetriever(); retriever.setDataSource(context, item.uri); retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 180) }
+                        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                        catch (_: Exception) { null }
+                        finally { runCatching { retriever?.release() } }
+                    } }
+                }
+                bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                Icon(Icons.Default.PlayCircle, "Video", modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPreview(item: StatusMedia, onDismiss: () -> Unit, onSave: () -> Unit, onShare: () -> Unit, busy: Boolean) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.name, maxLines = 2)
                 if (item.mime.startsWith("image/")) {
                     AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(item.uri).size(720, 720).build(), contentDescription = "Selected status preview", modifier = Modifier.fillMaxWidth().height(280.dp))
@@ -100,7 +187,11 @@ private fun StatusPreview(item: StatusMedia, onDismiss: () -> Unit) {
                     AndroidView(factory = { video }, modifier = Modifier.fillMaxWidth().height(240.dp))
                     if (error) Text("This device could not preview the selected video.")
                 }
-                TextButton(onClick = onDismiss) { Text("Close preview") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    FilledTonalButton(onClick = onSave, enabled = !busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Download, null); Spacer(Modifier.width(8.dp)); Text("Save") }
+                    FilledTonalButton(onClick = onShare, enabled = !busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Share") }
+                }
+                TextButton(onClick = onDismiss) { Text("Close") }
             }
         }
     }

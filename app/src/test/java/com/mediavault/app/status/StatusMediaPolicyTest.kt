@@ -1,5 +1,6 @@
 package com.mediavault.app.status
 
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import java.io.ByteArrayInputStream
@@ -10,6 +11,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StatusMediaPolicyTest {
+    @Test fun separateScreenOperationsWaitForBlockedCancelledWork() = kotlinx.coroutines.test.runTest {
+        val provider = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val order = mutableListOf<String>()
+        val first = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            statusOperationMutex.withLock { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { provider.await() } }
+        }
+        first.cancel()
+        val next = launch { statusOperationMutex.withLock { order.add("next screen") } }
+        runCurrent()
+        assertTrue(order.isEmpty())
+        provider.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("next screen"), order)
+        next.join()
+    }
+
+    @Test fun photoVideoTabsNeverMixOrInventTypes() {
+        assertTrue(matchesStatusTab("image/jpeg", false))
+        assertFalse(matchesStatusTab("image/jpeg", true))
+        assertTrue(matchesStatusTab("video/mp4", true))
+        assertFalse(matchesStatusTab("video/mp4", false))
+        assertFalse(matchesStatusTab("text/plain", false))
+        assertFalse(matchesStatusTab("image/unsupported", false))
+    }
+
     @Test fun cancelledProviderWorkMustFinishBeforeAnotherOperation() = kotlinx.coroutines.test.runTest {
         val provider = kotlinx.coroutines.CompletableDeferred<Unit>()
         val task = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {

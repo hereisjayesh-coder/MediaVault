@@ -1,5 +1,6 @@
 package com.mediavault.app.status
 
+import android.content.Intent
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -22,14 +23,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.util.UUID
 
 data class StatusMedia(val uri: Uri, val name: String, val mime: String, val bytes: Long?)
 data class StatusSaverState(val items: List<StatusMedia> = emptyList(), val selected: StatusMedia? = null,
-    val busy: Boolean = false, val message: String? = null)
+    val busy: Boolean = false, val message: String? = null, val connected: Boolean = false)
 
-/** Only URIs delivered by this screen's explicit system pickers. No saved grants or background scans. */
+/** Explicit picker URIs only. Folder read grant is remembered only after Connect; never background scanned. */
 @HiltViewModel
 class StatusSaverViewModel @Inject constructor(@ApplicationContext private val context: Context) : ViewModel() {
     private val resolver get() = context.contentResolver
@@ -37,13 +39,64 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
     val state = mutable.asStateFlow()
     private var work: Job? = null
     private var generation = 0L
+    private val connection get() = context.getSharedPreferences("status_connection", Context.MODE_PRIVATE)
+    private var restored = false
+    fun showMessage(message: String) { mutable.update { it.copy(message = message) } }
+    fun restoreConnection() {
+        if (restored || mutable.value.busy || !canStartStatusWork(work)) return
+        restored = true
+        runWork {
+            val stored = withContext(Dispatchers.IO) {
+                val value = connection.getString("folder_uri", null)
+                if (value != null && !resolver.persistedUriPermissions.any { it.uri.toString() == value && it.isReadPermission }) {
+                    connection.edit().remove("folder_uri").apply()
+                    throw SecurityException("Folder grant was revoked")
+                }
+                value
+            }
+            if (stored != null) { mutable.update { it.copy(connected = true) }; loadFolder(Uri.parse(stored)) }
+        }
+    }
+    fun connectFolder(tree: Uri) = runWork {
+        withContext(Dispatchers.IO) {
+            require(tree.scheme == "content" && DocumentsContract.isTreeUri(tree))
+            val old = connection.getString("folder_uri", null)
+            check(old == null || old == tree.toString()) { "Disconnect your current folder before connecting another." }
+            resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                check(connection.edit().putString("folder_uri", tree.toString()).commit()) { "Could not remember this folder. Try again when storage is available." }
+            } catch (error: Exception) {
+                if (old == null) runCatching { resolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                throw error
+            }
+        }
+        mutable.update { it.copy(connected = true) }
+        loadFolder(tree)
+    }
+    fun refreshFolder() = runWork {
+        val stored = withContext(Dispatchers.IO) { connection.getString("folder_uri", null) }
+        if (stored != null) loadFolder(Uri.parse(stored))
+    }
+    fun disconnectFolder() = runWork {
+        withContext(Dispatchers.IO) {
+            val stored = connection.getString("folder_uri", null)
+            if (stored != null) {
+                try { resolver.releasePersistableUriPermission(Uri.parse(stored), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                catch (_: SecurityException) { /* Verify whether already revoked below. */ }
+                check(!resolver.persistedUriPermissions.any { it.uri.toString() == stored && it.isReadPermission }) { "Android has not released the folder yet. Try Disconnect again." }
+            }
+            check(connection.edit().remove("folder_uri").commit()) { "Access was released, but the local connection record could not be cleared. Try Disconnect again." }
+        }
+        mutable.value = StatusSaverState(message = "Disconnected. Saved copies are unchanged.")
+    }
+    fun clearSelected() { if (!mutable.value.busy) mutable.update { it.copy(selected = null) } }
 
     fun disconnect() {
         generation++
         val pending = !canStartStatusWork(work)
-        mutable.value = StatusSaverState(busy = pending, message = if (pending)
+        mutable.value = StatusSaverState(busy = pending, connected = mutable.value.connected, message = if (pending)
             "Cancellation requested; waiting for the provider. A gallery copy already finishing may still be saved. No source is changed."
-            else "Selection cleared. No folder connection is remembered.")
+            else "Selection cleared. Saved copies are unchanged.")
         // Set busy before cancellation: an immediately completing job can run finally inline.
         work?.cancel()
     }
@@ -53,7 +106,7 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
         val token = ++generation
         mutable.update { it.copy(busy = true, message = null) }
         work = viewModelScope.launch {
-            try { block() }
+            try { statusOperationMutex.withLock { currentCoroutineContext().ensureActive(); block() } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { if (generation == token) mutable.update { it.copy(message = when (error) {
                 is SecurityException -> "Access expired or was denied. Pick the file or folder again. No source was changed."
@@ -66,7 +119,8 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
         val item = withContext(Dispatchers.IO) { readFile(uri) }
         mutable.update { it.copy(items = listOf(item), selected = item, message = "Preview the selected media, then choose Save. Only save with the creator's permission.") }
     }
-    fun pickFolder(tree: Uri) = runWork {
+    fun pickFolder(tree: Uri) = runWork { loadFolder(tree) }
+    private suspend fun loadFolder(tree: Uri) {
         val result = withContext(Dispatchers.IO) {
             require(tree.scheme == "content" && DocumentsContract.isTreeUri(tree)) { "Choose a folder using the system picker." }
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -81,10 +135,10 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
                     if (validStatusMetadata(mime, size)) list += StatusMedia(DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)), cursor.getString(1) ?: "Selected media", mime, size)
                 }
             } ?: throw IOException("The selected provider could not list this folder.")
-            list.toList() to examined
+            list.distinctBy { it.uri } to examined
         }
         mutable.update { it.copy(items = result.first, selected = null, message =
-            "Checked ${result.second} immediate entries (maximum $STATUS_SCAN_LIMIT); no subfolders scanned. ${result.first.size} compatible files. If .Statuses is hidden, pick a file shared with you instead. No folder is remembered.") }
+            "${result.first.size} photos and videos found.${if (result.second == STATUS_SCAN_LIMIT) " Showing the first 200 folder entries." else ""}") }
     }
     private fun readFile(uri: Uri): StatusMedia {
         require(uri.scheme == "content") { "Choose media using the system file picker." }

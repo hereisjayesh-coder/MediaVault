@@ -189,7 +189,11 @@ fun MediaVaultNavHost() {
                     HomeScreen(
                         onNavigateToDestination = { navigateToDestination(navController, it) },
                         onNavigateToSources = { navController.navigate(SOURCES_ROUTE) },
+                        onNavigateToStatus = { navController.navigate("status-saver") },
                     )
+                }
+                composable("status-saver") {
+                    com.mediavault.app.status.StatusSaverScreen(onBack = { navController.popBackStack() })
                 }
                 composable(MediaVaultDestination.DOWNLOADS.route) {
                     DownloadsScreen(
