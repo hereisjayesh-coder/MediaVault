@@ -62,8 +62,9 @@ class HttpRedirectResolverTest {
 
     @Test
     fun `http and https redirect targets are safe`() {
-        assertTrue(resolver.isSafeRedirectTarget("https://www.facebook.com/user/posts/123456/"))
-        assertTrue(resolver.isSafeRedirectTarget("http://www.reddit.com/r/x/comments/abc/"))
+        // Documentation-only address literals exercise scheme checks without live DNS.
+        assertTrue(resolver.isSafeRedirectTarget("https://192.0.2.1/media"))
+        assertTrue(resolver.isSafeRedirectTarget("http://198.51.100.1/media"))
     }
 
     @Test

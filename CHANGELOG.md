@@ -5,6 +5,22 @@ tagged releases, so those entries track development stages instead of version nu
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Added
+- Native audio-only downloads: choose source-provided codec, container, bitrate and, when available, language. No MP3 conversion or bitrate upscaling.
+- Optional authored VTT/SRT captions for individual videos, saved privately for playback. Captions are not included when sharing or exporting the video.
+- Offline WhatsApp Status Saver with an explicitly selected folder, Photos/Videos tabs, preview, Save, Share and Disconnect. No WhatsApp sign-in or background folder scanning.
+- Installed-version review in Settings with a link to the official GitHub Releases page.
+
+### Improved
+- Compact landscape controls that leave more room for the video, plus clearer audio-language labels.
+- Queue scheduling waits for allowed Wi-Fi without starting duplicate workers. Failed source formats are reported instead of silently substituting a download.
+- Watch history can be reset without removing library files, captions or favorites.
+
+See [playback and source verification](docs/FEATURE_CHECKPOINT.md) and [Status Saver verification](docs/STATUS_SAVER.md) for evidence and remaining limits. Live Instagram support, universal source compatibility and 2 GB device performance are not guaranteed.
+
+
 ## [0.1.1] - 2026-09-05
 
 ### Fixed — Home's Recent Activity Always Showed "No Recent Activity"

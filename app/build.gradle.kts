@@ -11,7 +11,11 @@ plugins {
 // keystore.properties.example for the shape) so the real keystore path/passwords/alias never
 // touch source control. Absent on a fresh checkout or a CI runner without secrets provisioned —
 // `assembleRelease` still succeeds in that case, just unsigned, exactly as it always has.
-val keystorePropertiesFile = rootProject.file("keystore.properties")
+// Existing local signing files can also be used from a separate checkout.
+// These optional properties are paths only; passwords stay in the local properties file.
+val keystorePropertiesFile = rootProject.file(
+    providers.gradleProperty("mediavaultSigningConfig").orElse("keystore.properties").get()
+)
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         keystorePropertiesFile.inputStream().use { load(it) }
@@ -26,8 +30,8 @@ android {
         applicationId = "com.mediavault.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -49,7 +53,9 @@ android {
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storeFile = providers.gradleProperty("mediavaultSigningStore").orNull
+                    ?.let { rootProject.file(it) }
+                    ?: keystorePropertiesFile.parentFile.resolve(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
