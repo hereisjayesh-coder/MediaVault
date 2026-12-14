@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.provider.DocumentsContract
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +59,15 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
     var more by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel, showPickers) { if(showPickers) viewModel.restoreConnection() }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) viewModel.connectFolder(uri) }
+    val statusFolders = remember { statusFolderOptions(Build.VERSION.SDK_INT) }
+    val openStatusFolder: (StatusFolder) -> Unit = { folder ->
+        try {
+            folderPicker.launch(DocumentsContract.buildDocumentUri(STATUS_STORAGE_AUTHORITY, folder.initialDocumentId))
+        } catch (_: android.content.ActivityNotFoundException) {
+            viewModel.showMessage("This phone has no Android folder picker. Try Choose a file instead.")
+            more = true
+        }
+    }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) { viewModel.pickFile(uri); videoTab = false } }
     val savePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let(viewModel::saveToDocument)
@@ -96,8 +106,8 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
         }
         if (showPickers) {
             if (!state.connected) {
-                Button(onClick = { folderPicker.launch(null) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect WhatsApp") }
-                Text("Allow once to view statuses on your phone. Disconnect anytime.", style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { openStatusFolder(statusFolders.first()) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect WhatsApp") }
+                Text("Tap Use this folder when Android opens .Statuses. You only need to connect once.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = viewModel::refreshFolder, enabled = !state.busy) { Text("Refresh") }
@@ -106,7 +116,13 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
             }
             TextButton(onClick = { more = !more }) { Text(if(more) "Hide help" else "Need help connecting?") }
             if (more) {
-                Text("Choose the WhatsApp status folder on this phone. Only files already on your phone appear. If Android hides .Statuses, ask the sender to share the file and choose it below. We never read messages.", style = MaterialTheme.typography.bodySmall)
+                Text("If Android shows a different folder, cancel. View a status in WhatsApp first, then try again. On some phones Android hides this folder.", style = MaterialTheme.typography.bodySmall)
+                if (!state.connected) {
+                    statusFolders.drop(1).forEach { folder ->
+                        TextButton(onClick = { openStatusFolder(folder) }, enabled = !state.busy) { Text(folder.label) }
+                    }
+                }
+                Text("Can't open .Statuses? Ask the sender to share the photo or video, then pick just that file.", style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { filePicker.launch(STATUS_MIME_TYPES.toTypedArray()) }, enabled = !state.busy) { Text("Choose a file instead") }
             }
         }

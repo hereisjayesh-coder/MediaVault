@@ -1,12 +1,12 @@
 # WhatsApp Status: local, explicit access
 
 ## Flow
-Home has one WhatsApp Status card. It opens a separate Photos/Videos thumbnail grid. Tap an item for preview, then use the large Save or Share buttons. Connect WhatsApp opens Android's folder picker; the screen explains that the chosen folder's read access is remembered on this device until Disconnect. No account sign-in or message access. Status functionality adds no network requests and works offline with files already on the phone; an independently selected cloud document provider may need its own connection, so Connect should target the on-device WhatsApp folder. It does not fetch unviewed remote statuses.
+Home has one WhatsApp Status card. It opens a separate Photos/Videos thumbnail grid. Tap an item for preview, then use the large Save or Share buttons. Connect WhatsApp asks Android's folder picker to open directly at the expected on-device .Statuses folder. If Android opens it, confirm with **Use this folder**. Android controls whether the hint is honored and whether the folder is visible. The exact read permission is remembered until Disconnect. No account sign-in or message access. Status functionality adds no network requests and works offline with files already on the phone; an independently selected cloud document provider may need its own connection, so Connect should target the on-device WhatsApp folder. It does not fetch unviewed remote statuses.
 
 ## Privacy and storage
-- Only the explicitly chosen folder's first 200 immediate entries are enumerated, on this screen's load or user Refresh. No recursive/background scan, guessed WhatsApp path, broad storage permission or access-control workaround.
-- Connect requests only a persisted read grant for the exact selected tree. Its URI is saved in private `status_connection` preferences, excluded from cloud backup and device transfer. Disconnect releases that exact read grant, verifies it is gone, and removes the saved connection record. Revoked grants lead to reconnect guidance, not hidden retries.
-- Android/provider restrictions may hide `.Statuses`. A secondary help action offers choosing a sender-shared file instead. Single-file picks are not remembered.
+- Only the explicitly chosen folder's first 200 immediate entries are enumerated, on this screen's load or user Refresh. The starter location is only a picker hint, not a filesystem read or permission grant. No recursive/background scan, broad storage permission or access-control workaround.
+- Connect accepts only an external-storage document tree whose decoded ID exactly matches a known WhatsApp or WhatsApp Business .Statuses path. Broader trees and other providers are rejected before a persisted read grant is taken. Existing recognized connections remain valid; any previous broader connection must be disconnected and is not loaded. Its URI is saved in private `status_connection` preferences, excluded from cloud backup and device transfer. Disconnect releases that exact read grant, verifies it is gone, and removes the saved connection record. Revoked grants lead to reconnect guidance, not hidden retries.
+- Android/provider restrictions can hide `.Statuses` or ignore the starter URI. Cancel if the picker opens elsewhere. Help offers WhatsApp Business and alternate folder layouts; if none work, choose one sender-shared media file instead. The folder may not exist until WhatsApp has cached a viewed status. Single-file picks are not remembered.
 - MediaVault may retain local settings, downloads/history and thumbnail/cache data. This feature adds no uploads, ads, telemetry or remote collection. Android may back up other eligible app data according to device settings; it is not a claim that nothing is stored.
 - Share opens native ACTION_SEND chooser with only the selected document URI and temporary read flag/ClipData. No tree/root URI, write grant or automatic recipient/send. The receiving app controls any later upload/sharing. Preview closes before handoff.
 
@@ -29,7 +29,10 @@ Required synthetic device tests: connect/reopen/disconnect/revoked grant, file f
 Instagram public-post/Reel adapters already exist (yt-dlp, anonymous Instaloader fallback); live success is not verified. Authentication/private/DRM restrictions are not bypassed; public visibility is not permission.
 
 ## References
-- [Android Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)
+- [Android Storage Access Framework: initial folder hint and exact user-selected access](https://developer.android.com/training/data-storage/shared/documents-files)
+- [AOSP external-storage provider: authority and root:path document IDs](https://android.googlesource.com/platform/frameworks/base/+/6d035f15d5c8c67d97a4d5b6ed44f8cca0772e1f/packages/ExternalStorageProvider/src/com/android/externalstorage/ExternalStorageProvider.java). This format is provider-specific, so the initial location remains a hint.
+- [Android all-files access: broad access including Android/media, not used here](https://developer.android.com/training/data-storage/manage-all-files)
+- [Independent StatusSaver example: initial folder hint and Android confirmation](https://github.com/ridhozahrann/StatusSaver). MediaVault uses its own code.
 - [Android shared-media storage](https://developer.android.com/training/data-storage/shared/media)
 - [yt-dlp extractor availability warning](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
 

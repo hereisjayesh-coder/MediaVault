@@ -54,12 +54,21 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
                 }
                 value
             }
-            if (stored != null) { mutable.update { it.copy(connected = true) }; loadFolder(Uri.parse(stored)) }
+            if (stored != null) { mutable.update { it.copy(connected = true) }; loadConnectedStatusFolder(Uri.parse(stored)) }
         }
     }
+    private fun requireStatusFolder(tree: Uri) {
+        val id = tree.takeIf {
+            it.scheme == "content" && it.pathSegments.size == 2 && it.pathSegments.firstOrNull() == "tree"
+        }?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }
+        require(isStatusFolderDocument(tree.authority, id)) {
+            "Only the WhatsApp .Statuses folder can be connected. Back out if Android shows a different folder, or choose a single file instead."
+        }
+    }
+
     fun connectFolder(tree: Uri) = runWork {
         withContext(Dispatchers.IO) {
-            require(tree.scheme == "content" && DocumentsContract.isTreeUri(tree))
+            requireStatusFolder(tree)
             val old = connection.getString("folder_uri", null)
             check(old == null || old == tree.toString()) { "Disconnect your current folder before connecting another." }
             resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -71,11 +80,11 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
             }
         }
         mutable.update { it.copy(connected = true) }
-        loadFolder(tree)
+        loadConnectedStatusFolder(tree)
     }
     fun refreshFolder() = runWork {
         val stored = withContext(Dispatchers.IO) { connection.getString("folder_uri", null) }
-        if (stored != null) loadFolder(Uri.parse(stored))
+        if (stored != null) loadConnectedStatusFolder(Uri.parse(stored))
     }
     fun disconnectFolder() = runWork {
         withContext(Dispatchers.IO) {
@@ -120,6 +129,16 @@ class StatusSaverViewModel @Inject constructor(@ApplicationContext private val c
         mutable.update { it.copy(items = listOf(item), selected = item, message = "Preview the selected media, then choose Save. Only save with the creator's permission.") }
     }
     fun pickFolder(tree: Uri) = runWork { loadFolder(tree) }
+    private suspend fun loadConnectedStatusFolder(tree: Uri) {
+        try {
+            requireStatusFolder(tree)
+        } catch (_: IllegalArgumentException) {
+            showMessage("This saved connection is not a WhatsApp status folder. Disconnect it, then connect WhatsApp again.")
+            return
+        }
+        loadFolder(tree)
+    }
+
     private suspend fun loadFolder(tree: Uri) {
         val result = withContext(Dispatchers.IO) {
             require(tree.scheme == "content" && DocumentsContract.isTreeUri(tree)) { "Choose a folder using the system picker." }
