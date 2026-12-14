@@ -255,6 +255,6 @@ class YtDlpExtractorEngine @Inject constructor(
         const val POLL_INTERVAL_MS = 750L
 
         /** Kept in sync with the pip pin in this module's build.gradle.kts. */
-        const val PINNED_YTDLP_VERSION = "2026.8.19"
+        const val PINNED_YTDLP_VERSION = "2026.12.12"
     }
 }
