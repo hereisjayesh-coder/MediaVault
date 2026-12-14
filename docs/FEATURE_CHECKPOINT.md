@@ -39,3 +39,12 @@ The debug-only generated QA fixture contains color/tone media and labeled multil
 - Rejected source formats now identify the selected native format and offer re-analysis/another actual available choice. Format 139 availability itself is not repaired or guaranteed; no silent fallback or protection bypass.
 - Home recent-download query is bounded at the database, and Home/Library/Downloads/Player hub collect UI state only while lifecycle-active.
 - Reset preservation is covered by a JVM test and an exact DAO-SQL check against the exported schema. Device reset, lifecycle stress and low-RAM performance remain unverified.
+
+
+## 0.2.1 release candidate: downloader compatibility
+
+The official yt-dlp 2026.12.12 wheel was independently hashed against PyPI, and the Android package contains that exact distribution and matching catalog. Only the extractor pin changed; Instaloader and its resolved dependencies remained the same. No external JS runtime, auth cookies, access bypass or additional Android permissions were added.
+
+The Windows-hosted MediaVault Python bridge analyzed the Blender Foundation's Creative Commons [Sintel](https://www.youtube.com/watch?v=eRsGyueVLvQ), found native audio choices and completed a valid 7,289,284-byte WebM download (ID 250). This is desktop evidence only. The Pixel 7a / Android 17 debug app analyzed the same title and showed its formats, but the source rejected ID 250 there. A separate check with Blender's Creative Commons [Big Buck Bunny](https://www.youtube.com/watch?v=YE7VzlLtp-4) also reached format selection, but that Android download failed. A mixed historical queue does not establish a fresh success for the additional Sintel 131 kbps attempt. No successful current non-YouTube transfer was observed. Do not claim improved Android download reliability until the same-link comparison is complete.
+
+The Pixel's local gameplay-free synthetic fixtures continued to pass Status Saver scrolling, compact 2× font, safe insets and the actual Android picker navigation. Desktop-installed production packaging and in-place phone upgrade are separate; the latter has not been attempted.

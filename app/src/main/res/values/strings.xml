@@ -12,7 +12,7 @@
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
-    <string name="home_subtitle">Download from 1,700+ supported sources</string>
+    <string name="home_subtitle">Works with many video and audio sites. Availability varies by link.</string>
     <string name="home_url_hint">Paste a link to analyze</string>
     <string name="home_analyze">Analyze Link</string>
     <string name="home_cancel">Cancel</string>
@@ -316,11 +316,11 @@
     <string name="settings_share_message">Check out MediaVault — a free, open-source Android app for downloading, organizing, and playing media. If you find it useful, consider starring the repository and sharing your feedback!\n\n%1$s</string>
     <string name="settings_about_credits">Open-source credits &amp; third-party notices</string>
 
-    <string name="sources_title">Supported Sources</string>
+    <string name="sources_title">Source guide</string>
     <string name="sources_search_hint">Search sources</string>
-    <string name="sources_count">%1$d supported sources</string>
+    <string name="sources_count">%1$d online source entries</string>
     <string name="sources_count_filtered">%1$d of %2$d sources</string>
-    <string name="sources_engine_footer">Supported by current extraction engine (yt-dlp %1$s)</string>
+    <string name="sources_engine_footer">Catalog from yt-dlp %1$s. Availability varies by link.</string>
     <string name="sources_category_all">All</string>
     <string name="sources_empty_title">No sources found</string>
     <string name="sources_empty_body">Try a different search term or category.</string>
@@ -340,7 +340,7 @@
     <string name="source_category_adult">Adult</string>
     <string name="source_category_other">Other</string>
 
-    <string name="source_detail_supported">Supported by the current extraction engine</string>
+    <string name="source_detail_supported">Recognized by the extraction engine. Availability varies by link.</string>
     <string name="source_detail_unsupported">Not currently reported as working by the extraction engine</string>
     <string name="source_detail_domain">Domain: %1$s</string>
     <string name="source_detail_go_to_analyzer">Go to Analyzer</string>

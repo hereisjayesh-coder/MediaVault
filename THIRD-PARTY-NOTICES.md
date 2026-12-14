@@ -16,7 +16,7 @@ planned.
 | [Media3](https://github.com/androidx/media3) | Built-in video/audio playback (ExoPlayer, session, UI) | Apache License 2.0 |
 | [Kotlin / kotlinx.coroutines / kotlinx.serialization](https://github.com/Kotlin) | Primary language, async programming, JSON parsing | Apache License 2.0 |
 | [Dagger Hilt](https://github.com/google/dagger) | Dependency injection | Apache License 2.0 |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) (pinned `2026.8.19`) | Media extraction backend behind `ExtractorEngine`, run via Chaquopy | Unlicense |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) (pinned `2026.12.12`) | Media extraction backend behind `ExtractorEngine`, run via Chaquopy | Unlicense |
 | [Instaloader](https://instaloader.github.io/) (pinned `4.15.3`) | Second `ExtractorEngine` backend, behind `InstaloaderExtractorEngine`/`CompositeExtractorEngine` — resolves Instagram posts and carousels (single items and mixed image/video carousels alike) that yt-dlp's own Instagram extractor can't. Runs anonymously; never logs in or accesses login-gated content. Installed in the same Chaquopy environment as yt-dlp (`core:extractor-ytdlp`) — see this file's Instaloader decision-log entry for why it isn't a separate module. | MIT License |
 | [Chaquopy](https://chaquo.com/chaquopy/) (`17.0.0`) | Embeds a Python interpreter in the app so yt-dlp (a Python project) can run on Android | MIT License (open-sourced as of v12.0.1) |
 | [Coil](https://coil-kt.github.io/coil/) | Thumbnail image loading in Compose | Apache License 2.0 |

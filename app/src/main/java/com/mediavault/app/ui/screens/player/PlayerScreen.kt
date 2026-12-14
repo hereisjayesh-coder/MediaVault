@@ -862,6 +862,7 @@ private fun BoxScope.SpeedBoostOverlay(visible: Boolean) {
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun VideoSurface(
     resizeMode: VideoResizeMode,
@@ -905,6 +906,7 @@ private fun VideoSurface(
 }
 
 /** The one place [SubtitleStyleSpec] becomes a real Media3 type — everything upstream of this is plain, Android-independent data. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun SubtitleStyleSpec.toCaptionStyleCompat(): CaptionStyleCompat = CaptionStyleCompat(
     foregroundColor,
     backgroundColor,
@@ -928,6 +930,7 @@ private fun fitWithinBounds(maxWidth: Dp, maxHeight: Dp, ratio: Float): Pair<Dp,
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun VideoResizeMode.toMedia3ResizeMode(): Int = when (this) {
     VideoResizeMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     VideoResizeMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL

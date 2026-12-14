@@ -14,7 +14,7 @@ planned.
 | Media3 | Built-in video/audio playback (ExoPlayer, session, UI) | Apache License 2.0 |
 | Kotlin / kotlinx.coroutines / kotlinx.serialization | Primary language, async programming, JSON parsing | Apache License 2.0 |
 | Dagger Hilt | Dependency injection | Apache License 2.0 |
-| yt-dlp (pinned 2026.8.19) | Media extraction backend behind ExtractorEngine, run via Chaquopy | Unlicense |
+| yt-dlp (pinned 2026.12.12) | Media extraction backend behind ExtractorEngine, run via Chaquopy | Unlicense |
 | Chaquopy (17.0.0) | Embeds a Python interpreter in the app so yt-dlp (a Python project) can run on Android | MIT License (open-sourced as of v12.0.1) |
 | Coil | Thumbnail image loading in Compose | Apache License 2.0 |
 | FFmpegKit (com.moizhassan.ffmpeg:ffmpeg-kit-16kb, 6.1.1) | Remuxes a separately-downloaded video-only and audio-only stream into one playable file (-c copy only — MediaVault never transcodes) behind MediaProcessor/FFmpegMediaProcessor | GNU Lesser General Public License v3.0 |

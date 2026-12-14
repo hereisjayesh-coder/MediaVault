@@ -48,7 +48,7 @@ chaquopy {
             // PROJECT_MASTER.md's decision log). `InstaloaderExtractorEngine` still lives in
             // its own Kotlin package (`com.mediavault.core.extractor.instaloader`) for code
             // separation; only the Gradle module and Python/pip environment are shared.
-            install("yt-dlp==2026.8.19")
+            install("yt-dlp==2026.12.12")
             install("instaloader==4.15.3")
         }
     }

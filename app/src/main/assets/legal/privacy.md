@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 MediaVault is a local-first Android app. It has no MediaVault-operated backend,
 does not require a MediaVault account, and does not include advertising, analytics,
@@ -11,8 +11,10 @@ crash reporting, or tracking SDKs. MediaVault does not sell your data.
 - **Links you provide.** When you analyze or download a URL, magnet link, or torrent
   file, MediaVault contacts the relevant source or torrent peers and trackers. Those
   services can see the requests and apply their own privacy policies.
-- **WhatsApp Status Saver.** Only if you tap **Connect WhatsApp folder** and choose
+- **Online previews and icons.** Media and source previews may load images remotely. Source catalog icons can be requested from Google using the source domain; these are not analytics and do not include WhatsApp media.
+- **WhatsApp Status Saver.** Only if you tap **Connect WhatsApp** and choose
   the status folder in Android's folder picker does MediaVault get read access.
+  MediaVault can suggest the starting folder, but Android controls and confirms access.
   Android keeps this exact folder grant between sessions, and MediaVault stores the
   folder's Android content URI (its local identifier) on this device only. MediaVault
   lists supported photos and videos directly in that folder when you connect, open, or refresh

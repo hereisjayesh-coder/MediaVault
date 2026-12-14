@@ -4,26 +4,39 @@ MediaVault is a local-first Android app for choosing, downloading, organizing, a
 
 ## Install on Android
 
-1. On your Android phone, open the [v0.2.0 signed preview](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.2.0).
-2. Under **Assets**, download **MediaVault-v0.2.0.apk** and open the downloaded file. Do not choose the source-code ZIP.
+1. On your Android phone, open the [v0.2.1 signed preview](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.2.1).
+2. Under **Assets**, download **MediaVault-v0.2.1.apk** and open the downloaded file. Do not choose the source-code ZIP.
 3. If Android asks, allow APK installation from the app that opened the file, install MediaVault, then turn that permission off again. Keep Play Protect enabled.
 
-Requires **Android 8.0+** and a 64-bit ARM or x86_64 Android system. If Android says the APK is incompatible, do not force the install. The v0.2.0 package and signing certificate match the prior release and its build number is higher, but the in-place upgrade has not been device-tested for this build. If an existing installation will not update, do not uninstall it just to force the upgrade.
+Requires **Android 8.0+** and a 64-bit ARM or x86_64 Android system. If Android says the APK is incompatible, do not force the install. The v0.2.1 package and signing certificate match the prior release and its build number is higher, but the in-place upgrade has not been device-tested for this build. If an existing installation will not update, do not uninstall it just to force the upgrade.
 
-The [older v0.1.0 release](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.1.0) does not contain the updates below.
+## Use MediaVault
 
-## What's new in v0.2.0
+- **Downloads:** Paste a link you have permission to save, or share it to MediaVault. Tap **Analyze Link**, choose **Video** or **Audio only**, pick an offered quality and any available audio language, then tap **Download**. Completed items appear in **Library**. Links and available formats depend on the source.
+- **WhatsApp Status:** Open **WhatsApp Status → Connect WhatsApp** and approve only the status folder in Android. Browse **Photos** or **Videos**, then open an item to **Save** a copy or **Share** through Android. It works offline with statuses WhatsApp already cached, and doesn't upload them. Android may not show the folder on every phone.
+- **Update:** Open **Settings → Updates → Check for updates** to see the installed version, then choose **Open GitHub Releases**. The app does not silently check, download or install an update.
+
+Downloads and remote previews need an internet connection and contact the relevant sites. MediaVault has no account, app-operated backend or analytics SDK. Android may back up eligible app data. The local Status Saver folder grant is read-only and can be revoked with **Disconnect**. See [Privacy](PRIVACY.md), [Terms](TERMS.md), and [third-party notices](THIRD-PARTY-NOTICES.md).
+
+## What's new in v0.2.1
+
+- **Easier WhatsApp Status setup:** Connect WhatsApp asks Android to start in the on-device status folder. Android still needs your confirmation, and some phones ignore or hide the suggested location. There is no broad file permission.
+- **Better on smaller screens:** Status Saver help, tabs and thumbnails share one scroll; actions can wrap at large text sizes. App controls stay clear of Android's system bars and keyboard, and the download bar no longer covers Home content.
+
+- **Extractor update:** bundles [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12). Its [upstream list](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/supportedsites.md) has 1,735 entries and includes several link types or aliases for some services. These are not 1,735 verified sites. Links can break or be restricted, and YouTube formats that need an external JavaScript runtime may be unavailable.
+
+### Also available in this preview
 
 - **Audio only:** choose the actual formats the source returns, with bitrate, codec, container and language. No upscaling or MP3 conversion.
 - **Playback:** compact landscape controls, labeled audio tracks and subtitle controls. Individual videos can request authored VTT/SRT captions; online caption retrieval is not yet device-verified.
 - **WhatsApp Status Saver:** connect an Android folder explicitly, browse local Photos and Videos, and preview, save a copy, or open Android's Share chooser. It doesn't sign in to WhatsApp, read messages, or bypass Android's storage restrictions.
 - **Reliability and updates:** improved Wi-Fi queue waiting and source-format error messages, and a Settings dialog showing the installed version with a link to official GitHub releases.
 
-| Connect Status Saver | Preview, save or share | Review installed version |
+| Connect Status Saver | Preview, save or share | Switch audio tracks |
 | :---: | :---: | :---: |
-| <img src="docs/images/status-connect-screen.png" width="240" alt="Status Saver folder connection screen"> | <img src="docs/images/status-synthetic-photo-preview.png" width="240" alt="Preview of a synthetic checkerboard with Save and Share controls"> | <img src="docs/images/update-review-popup.png" width="240" alt="Installed version dialog in the debug preview"> |
+| <img src="docs/images/status-connect-0.2.1.png" width="240" alt="Status Saver folder connection screen"> | <img src="docs/images/status-preview-0.2.1.png" width="240" alt="Preview of a synthetic checkerboard with Save and Share controls"> | <img src="docs/images/player-tracks-0.2.1.png" width="240" alt="English, Hindi and Tamil tracks in the generated test clip"> |
 
-Screenshots show the verified development UI and generated test media, not personal WhatsApp content. See [what was tested](docs/FEATURE_CHECKPOINT.md), [Status Saver privacy and verification](docs/STATUS_SAVER.md), and the [changelog](CHANGELOG.md). Live Instagram support, low-memory performance, and compatibility with every source are not verified.
+Screenshots show the same UI in the Pixel 7a test build, using generated media, not personal WhatsApp content. Both compact/large-text and safe-inset UI regressions passed on that Pixel; this does not guarantee every Android screen or device. See [what was tested](docs/FEATURE_CHECKPOINT.md), [Status Saver privacy and verification](docs/STATUS_SAVER.md), and the [changelog](CHANGELOG.md). Live Instagram support, low-memory performance, and compatibility with every source are not verified.
 
 ## Product goals
 
