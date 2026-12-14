@@ -1,35 +1,25 @@
 # MediaVault
 
-> Native audio, adaptive playback and authored-caption development checkpoint: [verified capabilities and release gates](docs/FEATURE_CHECKPOINT.md). This is not a release-ready or all-platform guarantee.
+MediaVault is a local-first Android app for choosing, downloading, organizing, and playing media you have permission to save. No account or ads are required.
 
-MediaVault is an open-source, local-first Android application for analyzing,
-downloading, organizing, and playing media — with intelligent mobile-data management
-and planned torrent/magnet support — built around clean, swappable engine abstractions rather
-than a hard dependency on any one backend.
+## Install on Android
 
-This repository is under active early development. See [CHANGELOG.md](CHANGELOG.md)
-for what currently exists versus what is planned.
+The latest published APK is the older [v0.1.0 release](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.1.0). **It does not include the development updates below.** The updated source is on `master`; a new signed APK is not yet published. Avoid downloading source ZIPs or third-party repacks if you want the installable app.
 
-## Explicit-selection Status Saver
+Current source targets Android 8.0+ on 64-bit ARM devices and x86_64. Compatibility and performance have not been verified on every phone.
 
-Home includes an ad-free local Status Saver MVP: pick a folder/file, preview a selected item, and save a copy using Android storage APIs. It does not connect to WhatsApp accounts or bypass hidden-folder restrictions. [Privacy boundaries, platform limitations and pending device tests](docs/STATUS_SAVER.md).
+## What's new in the development preview
 
-Instagram post/Reel adapters exist for public authorized media, but are not live-verified in this checkpoint; site access is never guaranteed.
+- **Audio only:** choose the actual formats the source returns, with bitrate, codec, container and language. No upscaling or MP3 conversion.
+- **Playback:** compact landscape controls, labeled audio tracks and subtitle controls. Individual videos can request authored VTT/SRT captions; online caption retrieval is not yet device-verified.
+- **WhatsApp Status Saver:** connect an Android folder explicitly, browse local Photos and Videos, and preview, save a copy, or open Android's Share chooser. It doesn't sign in to WhatsApp, read messages, or bypass Android's storage restrictions.
+- **Reliability and updates:** improved Wi-Fi queue waiting and source-format error messages, and a Settings dialog showing the installed version with a link to official GitHub releases.
 
-## Status: pre-release
+| Connect Status Saver | Preview, save or share | Review installed version |
+| :---: | :---: | :---: |
+| <img src="docs/images/status-connect-screen.png" width="240" alt="Status Saver folder connection screen"> | <img src="docs/images/status-synthetic-photo-preview.png" width="240" alt="Preview of a synthetic checkerboard with Save and Share controls"> | <img src="docs/images/update-review-popup.png" width="240" alt="Installed version dialog in the debug preview"> |
 
-Analysis, download, media processing, local library, and playback are all implemented
-and wired end-to-end: pasting a URL on the Home screen runs it through `ExtractorEngine`
-(`YtDlpExtractorEngine` and `InstaloaderExtractorEngine`, composed behind
-`CompositeExtractorEngine`) for real metadata, formats, and tracks; `DownloadEngine`
-queues, transfers, pauses/resumes/cancels/retries, and (for multi-audio-track sources)
-remuxes the result via FFmpegKit; completed downloads land in a local Library with a
-built-in Media3 player (multi-audio, subtitles, PiP, gesture controls). Mobile-data
-policy, a supported-sources index, and an optional PIN/biometric App Lock are also
-implemented. Torrent/magnet support (`TorrentEngine`) is the one product goal below
-still not wired up. See [Project limitations](#project-limitations) below, and
-[CHANGELOG.md](CHANGELOG.md) for the detailed, dated history of what was built and
-verified.
+Screenshots show the development build and generated test media, not v0.1.0 or personal WhatsApp content. See [what was tested](docs/FEATURE_CHECKPOINT.md), [Status Saver privacy and verification](docs/STATUS_SAVER.md), and the [changelog](CHANGELOG.md). Live Instagram support, low-memory performance, and compatibility with every source are not verified.
 
 ## Product goals
 
@@ -141,9 +131,9 @@ Being upfront about the current state:
 - There is no Compose UI test suite; test coverage is JVM unit tests across all
   modules plus targeted on-device verification for UI/device-specific behavior (see
   PROJECT_MASTER.md's decision log for what's been verified live and how).
-- The release build is not yet signed — no signing key exists in this repository by
-  design (see [Setup](#setup) below); this is the one concrete blocker before a signed,
-  distributable release artifact can exist.
+- Signing credentials are intentionally outside this repository. A fresh checkout builds
+  an unsigned release unless a local signing configuration is supplied. See GitHub
+  Releases for the APKs actually published.
 
 ## User responsibility
 
