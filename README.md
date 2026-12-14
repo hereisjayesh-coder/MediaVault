@@ -4,11 +4,15 @@ MediaVault is a local-first Android app for choosing, downloading, organizing, a
 
 ## Install on Android
 
-The latest published APK is the older [v0.1.0 release](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.1.0). **It does not include the development updates below.** The updated source is on `master`; a new signed APK is not yet published. Avoid downloading source ZIPs or third-party repacks if you want the installable app.
+1. On your Android phone, open the [v0.2.0 signed preview](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.2.0).
+2. Under **Assets**, download **MediaVault-v0.2.0.apk** and open the downloaded file. Do not choose the source-code ZIP.
+3. If Android asks, allow APK installation from the app that opened the file, install MediaVault, then turn that permission off again. Keep Play Protect enabled.
 
-Current source targets Android 8.0+ on 64-bit ARM devices and x86_64. Compatibility and performance have not been verified on every phone.
+Requires **Android 8.0+** and a 64-bit ARM or x86_64 Android system. If Android says the APK is incompatible, do not force the install. The v0.2.0 package and signing certificate match the prior release and its build number is higher, but the in-place upgrade has not been device-tested for this build. If an existing installation will not update, do not uninstall it just to force the upgrade.
 
-## What's new in the development preview
+The [older v0.1.0 release](https://github.com/hereisjayesh-coder/MediaVault/releases/tag/v0.1.0) does not contain the updates below.
+
+## What's new in v0.2.0
 
 - **Audio only:** choose the actual formats the source returns, with bitrate, codec, container and language. No upscaling or MP3 conversion.
 - **Playback:** compact landscape controls, labeled audio tracks and subtitle controls. Individual videos can request authored VTT/SRT captions; online caption retrieval is not yet device-verified.
@@ -19,7 +23,7 @@ Current source targets Android 8.0+ on 64-bit ARM devices and x86_64. Compatibil
 | :---: | :---: | :---: |
 | <img src="docs/images/status-connect-screen.png" width="240" alt="Status Saver folder connection screen"> | <img src="docs/images/status-synthetic-photo-preview.png" width="240" alt="Preview of a synthetic checkerboard with Save and Share controls"> | <img src="docs/images/update-review-popup.png" width="240" alt="Installed version dialog in the debug preview"> |
 
-Screenshots show the development build and generated test media, not v0.1.0 or personal WhatsApp content. See [what was tested](docs/FEATURE_CHECKPOINT.md), [Status Saver privacy and verification](docs/STATUS_SAVER.md), and the [changelog](CHANGELOG.md). Live Instagram support, low-memory performance, and compatibility with every source are not verified.
+Screenshots show the verified development UI and generated test media, not personal WhatsApp content. See [what was tested](docs/FEATURE_CHECKPOINT.md), [Status Saver privacy and verification](docs/STATUS_SAVER.md), and the [changelog](CHANGELOG.md). Live Instagram support, low-memory performance, and compatibility with every source are not verified.
 
 ## Product goals
 
