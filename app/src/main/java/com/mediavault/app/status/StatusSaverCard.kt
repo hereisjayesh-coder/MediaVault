@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -56,7 +58,7 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
     val context = LocalContext.current
     var preview by remember { mutableStateOf(false) }
     var videoTab by rememberSaveable { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, showPickers) { if(showPickers) viewModel.restoreConnection() }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) viewModel.connectFolder(uri) }
     val statusFolders = remember { statusFolderOptions(Build.VERSION.SDK_INT) }
@@ -99,43 +101,51 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
             } catch (_: Exception) { viewModel.showMessage("Could not open sharing. Choose the file again, or save a copy first.") }
         }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text("WhatsApp Status", style = MaterialTheme.typography.titleLarge)
-        }
-        if (showPickers) {
-            if (!state.connected) {
-                Button(onClick = { openStatusFolder(statusFolders.first()) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect WhatsApp") }
-                Text("Tap Use this folder when Android opens .Statuses. You only need to connect once.", style = MaterialTheme.typography.bodySmall)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = viewModel::refreshFolder, enabled = !state.busy) { Text("Refresh") }
-                    TextButton(onClick = viewModel::disconnectFolder, enabled = !state.busy) { Text("Disconnect") }
+    val visible = state.items.filter { matchesStatusTab(it.mime, videoTab) }
+    StatusGalleryGrid {
+        item(key = "controls", span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    Text("WhatsApp Status", style = MaterialTheme.typography.titleLarge)
                 }
-            }
-            TextButton(onClick = { more = !more }) { Text(if(more) "Hide help" else "Need help connecting?") }
-            if (more) {
-                Text("If Android shows a different folder, cancel. View a status in WhatsApp first, then try again. On some phones Android hides this folder.", style = MaterialTheme.typography.bodySmall)
-                if (!state.connected) {
-                    statusFolders.drop(1).forEach { folder ->
-                        TextButton(onClick = { openStatusFolder(folder) }, enabled = !state.busy) { Text(folder.label) }
+                if (showPickers) {
+                    if (!state.connected) {
+                        Button(onClick = { openStatusFolder(statusFolders.first()) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect WhatsApp") }
+                        Text("Tap Use this folder when Android opens .Statuses. You only need to connect once.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        StatusActionRow {
+                            OutlinedButton(onClick = viewModel::refreshFolder, enabled = !state.busy) { Text("Refresh") }
+                            TextButton(onClick = viewModel::disconnectFolder, enabled = !state.busy) { Text("Disconnect") }
+                        }
+                    }
+                    TextButton(onClick = { more = !more }) { Text(if(more) "Hide help" else "Need help connecting?") }
+                    if (more) {
+                        Text("If Android shows a different folder, cancel. View a status in WhatsApp first, then try again. On some phones Android hides this folder.", style = MaterialTheme.typography.bodySmall)
+                        if (!state.connected) {
+                            statusFolders.drop(1).forEach { folder ->
+                                TextButton(onClick = { openStatusFolder(folder) }, enabled = !state.busy) { Text(folder.label) }
+                            }
+                        }
+                        Text("Can't open .Statuses? Ask the sender to share the photo or video, then pick just that file.", style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = { filePicker.launch(STATUS_MIME_TYPES.toTypedArray()) }, enabled = !state.busy) { Text("Choose a file instead") }
                     }
                 }
-                Text("Can't open .Statuses? Ask the sender to share the photo or video, then pick just that file.", style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { filePicker.launch(STATUS_MIME_TYPES.toTypedArray()) }, enabled = !state.busy) { Text("Choose a file instead") }
+                if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); TextButton(onClick = viewModel::disconnect) { Text("Cancel") } }
+                state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                TabRow(selectedTabIndex = if(videoTab) 1 else 0) {
+                    Tab(selected = !videoTab, onClick = { videoTab = false; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Photos") })
+                    Tab(selected = videoTab, onClick = { videoTab = true; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Videos") })
+                }
             }
         }
-        if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); TextButton(onClick = viewModel::disconnect) { Text("Cancel") } }
-        state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        TabRow(selectedTabIndex = if(videoTab) 1 else 0) {
-            Tab(selected = !videoTab, onClick = { videoTab = false; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Photos") })
-            Tab(selected = videoTab, onClick = { videoTab = true; viewModel.clearSelected() }, enabled = !state.busy, text = { Text("Videos") })
-        }
-        val visible = state.items.filter { matchesStatusTab(it.mime, videoTab) }
-        if (visible.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(if(state.busy) "Loading..." else if(!showPickers) "No generated items loaded." else if(state.connected || state.items.isNotEmpty()) "No ${if(videoTab) "videos" else "photos"} here. Try Refresh or choose a file." else "Connect to see your photos and videos.")
-        } else LazyVerticalGrid(columns = GridCells.Adaptive(100.dp), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (visible.isEmpty()) {
+            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                    Text(if(state.busy) "Loading..." else if(!showPickers) "No generated items loaded." else if(state.connected || state.items.isNotEmpty()) "No ${if(videoTab) "videos" else "photos"} here. Try Refresh or choose a file." else "Connect to see your photos and videos.")
+                }
+            }
+        } else {
             items(visible, key = { it.uri.toString() }) { item ->
                 Card(onClick = { viewModel.select(item); preview = canPreviewStatus(item.bytes); if(!preview) viewModel.showMessage("Preview is unavailable because the file size is unknown. You can still save or share the selected file.") }, enabled = !state.busy) {
                     StatusThumbnail(item)
@@ -143,14 +153,46 @@ fun StatusSaverScreen(viewModel: StatusSaverViewModel = hiltViewModel(), showPic
                 }
             }
         }
-        if(state.selected != null && !preview) Text("Selected: ${state.selected!!.name}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        if(state.selected != null && !preview) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            FilledTonalButton(onClick = save, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Download, null); Spacer(Modifier.width(8.dp)); Text("Save") }
-            FilledTonalButton(onClick = share, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Share") }
+        if (state.selected != null && !preview) {
+            item(key = "actions", span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text("Selected: ${state.selected!!.name}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    StatusActionRow {
+                        FilledTonalButton(onClick = save, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Download, null); Spacer(Modifier.width(8.dp)); Text("Save") }
+                        FilledTonalButton(onClick = share, enabled = !state.busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Share") }
+                    }
+                }
+            }
         }
-        Text("Offline for files on your phone. No ads. Save only with permission.", style = MaterialTheme.typography.labelSmall)
+        item(key = "privacy", span = { GridItemSpan(maxLineSpan) }) {
+            Text("Offline for files on your phone. No ads. Save only with permission.", style = MaterialTheme.typography.labelSmall)
+        }
     }
     if (preview) state.selected?.let { StatusPreview(it, { preview = false }, save, share, state.busy) }
+}
+
+@Composable
+internal fun StatusGalleryGrid(modifier: Modifier = Modifier, content: LazyGridScope.() -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(100.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StatusActionRow(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 @Composable
@@ -179,12 +221,13 @@ private fun StatusThumbnail(item: StatusMedia) {
 
 @Composable
 private fun StatusPreview(item: StatusMedia, onDismiss: () -> Unit, onSave: () -> Unit, onShare: () -> Unit, busy: Boolean) {
+    val previewHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).coerceIn(72f, 280f).dp
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.name, maxLines = 2)
                 if (item.mime.startsWith("image/")) {
-                    AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(item.uri).size(720, 720).build(), contentDescription = "Selected status preview", modifier = Modifier.fillMaxWidth().height(280.dp))
+                    AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(item.uri).size(720, 720).build(), contentDescription = "Selected status preview", modifier = Modifier.fillMaxWidth().height(previewHeight))
                 } else {
                     val context = LocalContext.current
                     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -200,10 +243,10 @@ private fun StatusPreview(item: StatusMedia, onDismiss: () -> Unit, onSave: () -
                         lifecycle.addObserver(observer)
                         onDispose { lifecycle.removeObserver(observer); video.stopPlayback() }
                     }
-                    AndroidView(factory = { video }, modifier = Modifier.fillMaxWidth().height(240.dp))
+                    AndroidView(factory = { video }, modifier = Modifier.fillMaxWidth().height(previewHeight))
                     if (error) Text("This device could not preview the selected video.")
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                StatusActionRow {
                     FilledTonalButton(onClick = onSave, enabled = !busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Download, null); Spacer(Modifier.width(8.dp)); Text("Save") }
                     FilledTonalButton(onClick = onShare, enabled = !busy, modifier = Modifier.heightIn(min = 56.dp)) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Share") }
                 }

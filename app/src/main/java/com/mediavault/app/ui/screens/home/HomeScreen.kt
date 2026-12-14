@@ -198,10 +198,11 @@ private fun HomeScreenContent(
     val showDownloadBar = uiState.result is ExtractionResult.Single && uiState.formatSelection != null
     val showPlaylistBar = uiState.result is ExtractionResult.Playlist && setup != null
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -326,23 +327,20 @@ private fun HomeScreenContent(
                 item { DeviceStatusRow(uiState.freeStorageBytes, uiState.networkStatus) }
             }
 
-            // Reserves room so the last real item never sits behind the persistent bottom bar.
-            if (showDownloadBar || showPlaylistBar) {
-                item { Spacer(modifier = Modifier.height(72.dp)) }
-            }
+
         }
 
         if (showDownloadBar) {
             DownloadActionBar(
                 selectedSelection = selectedSelection,
                 onDownloadClicked = onDownloadClicked,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.fillMaxWidth(),
             )
         } else if (showPlaylistBar && setup != null) {
             PlaylistQueueActionBar(
                 setup = setup,
                 onQueueClicked = onQueuePlaylistClicked,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

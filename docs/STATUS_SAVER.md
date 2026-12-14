@@ -60,6 +60,12 @@ These visually inspected crops contain only app UI/generated media, no notificat
 
 Final popup polish: offline tests and debug assemble passed (1m34s build). The installed-version dialog text test passed; the popup device check is recorded below. No automatic network request or latest-version claim was added.
 
+## Responsive layout follow-up (unreleased)
+
+The actual Status Saver keeps its header, connection/help controls, tabs, adaptive thumbnails and actions inside one lazy scrolling surface. Opening Help in a short window no longer consumes the entire grid viewport. The Save/Share and Refresh/Disconnect groups wrap on narrow screens; preview height is bounded relative to the available window. The regular app keeps content within safe drawing insets and the keyboard, while fullscreen video still fills the screen with controls inset separately. The protected QA activity shows the same Status Saver layout with generated files and no extra test header, footer or storage access.
+
+Android reference: [Compose window insets](https://developer.android.com/develop/ui/compose/system/insets) and [safe inset setup and consumption](https://developer.android.com/develop/ui/compose/system/insets-ui). On Pixel 7a / Android 17 both Compose regression cases passed: a short 2×-font viewport scrolled past tall help to gallery/actions, and a narrow action row wrapped inside injected safe insets. The actual debug gallery also displayed generated media and scrolled to its thumbnail inside 290×190 dp at 2× font, without changing phone settings. Normal preview exposed Save, Share and Close. These checks do not establish compatibility with every screen or OEM. The new real-folder picker requires a separate device check.
+
 ## Final device confirmation
 On Pixel 7a / Android 17, the installed update-review dialog displayed `0.1.1-audio-test (build 2)` with Close and Open GitHub Releases. Opening the dialog did not open a browser; browser dispatch requires the deliberate second action.
 

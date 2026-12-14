@@ -1,9 +1,15 @@
 package com.mediavault.app.ui.screens.lock
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -60,50 +66,54 @@ fun AppLockScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            MediaVaultLogo(size = 72.dp)
-            Spacer(Modifier.height(16.dp))
-            Text(text = stringResource(R.string.app_lock_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.app_lock_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(32.dp))
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                MediaVaultLogo(size = 72.dp)
+                Spacer(Modifier.height(16.dp))
+                Text(text = stringResource(R.string.app_lock_title), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.app_lock_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(32.dp))
 
-            PinDots(filledCount = uiState.enteredDigits, total = PIN_LENGTH)
-            Spacer(Modifier.height(16.dp))
+                PinDots(filledCount = uiState.enteredDigits, total = PIN_LENGTH)
+                Spacer(Modifier.height(16.dp))
 
-            val statusText = when {
-                uiState.isLockedOut -> stringResource(R.string.app_lock_locked_out, uiState.lockoutSecondsRemaining)
-                uiState.showIncorrectPinError -> stringResource(R.string.app_lock_incorrect_pin)
-                uiState.biometricErrorMessage != null -> uiState.biometricErrorMessage!!
-                else -> ""
+                val statusText = when {
+                    uiState.isLockedOut -> stringResource(R.string.app_lock_locked_out, uiState.lockoutSecondsRemaining)
+                    uiState.showIncorrectPinError -> stringResource(R.string.app_lock_incorrect_pin)
+                    uiState.biometricErrorMessage != null -> uiState.biometricErrorMessage!!
+                    else -> ""
+                }
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.heightIn(min = 20.dp),
+                )
+                Spacer(Modifier.height(24.dp))
+
+                PinNumericKeypad(
+                    enabled = !uiState.isLockedOut,
+                    onDigit = viewModel::onDigitEntered,
+                    onBackspace = viewModel::onBackspace,
+                    showBiometricKey = uiState.biometricEnabled && uiState.biometricAvailable,
+                    onBiometricTapped = {
+                        if (activity != null) viewModel.onBiometricRequested(activity, biometricPromptTitle, usePinLabel)
+                    },
+                )
             }
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.height(20.dp),
-            )
-            Spacer(Modifier.height(24.dp))
-
-            PinNumericKeypad(
-                enabled = !uiState.isLockedOut,
-                onDigit = viewModel::onDigitEntered,
-                onBackspace = viewModel::onBackspace,
-                showBiometricKey = uiState.biometricEnabled && uiState.biometricAvailable,
-                onBiometricTapped = {
-                    if (activity != null) viewModel.onBiometricRequested(activity, biometricPromptTitle, usePinLabel)
-                },
-            )
         }
     }
 }

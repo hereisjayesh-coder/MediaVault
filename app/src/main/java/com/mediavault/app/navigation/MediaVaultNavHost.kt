@@ -5,6 +5,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,6 +53,7 @@ import com.mediavault.app.ui.screens.sources.SourceDetailViewModel
 import com.mediavault.app.ui.screens.sources.SourcesScreen
 import com.mediavault.app.R
 
+private const val STATUS_SAVER_ROUTE = "status-saver"
 private const val SOURCES_ROUTE = "sources"
 private const val SOURCE_DETAIL_ROUTE = "sources/{${SourceDetailViewModel.SOURCE_ID_ARG}}"
 private const val PLAYER_ITEM_ROUTE = "player/{${PlayerViewModel.MEDIA_ITEM_ID_ARG}}"
@@ -91,10 +98,13 @@ fun MediaVaultNavHost() {
     // system-bar hide/show calls.
     val isOnDedicatedPlayer = currentDestination?.hierarchy?.any { it.route == PLAYER_ITEM_ROUTE } == true
 
+    val isOnStatusSaver = currentDestination?.route == STATUS_SAVER_ROUTE
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!isOnDedicatedPlayer) {
+            if (!isOnDedicatedPlayer && !isOnStatusSaver && !keyboardVisible) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     bottomBarDestinations.forEach { destination ->
                         val selected = currentDestination?.hierarchy?.any {
@@ -131,7 +141,7 @@ fun MediaVaultNavHost() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (isOnDedicatedPlayer) Modifier else Modifier.padding(innerPadding)),
+                .then(if (isOnDedicatedPlayer) Modifier else Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()),
             contentAlignment = Alignment.TopCenter,
         ) {
             NavHost(
@@ -189,10 +199,10 @@ fun MediaVaultNavHost() {
                     HomeScreen(
                         onNavigateToDestination = { navigateToDestination(navController, it) },
                         onNavigateToSources = { navController.navigate(SOURCES_ROUTE) },
-                        onNavigateToStatus = { navController.navigate("status-saver") },
+                        onNavigateToStatus = { navController.navigate(STATUS_SAVER_ROUTE) },
                     )
                 }
-                composable("status-saver") {
+                composable(STATUS_SAVER_ROUTE) {
                     com.mediavault.app.status.StatusSaverScreen(onBack = { navController.popBackStack() })
                 }
                 composable(MediaVaultDestination.DOWNLOADS.route) {

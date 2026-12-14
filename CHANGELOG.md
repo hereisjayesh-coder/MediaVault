@@ -6,6 +6,7 @@ tagged releases, so those entries track development stages instead of version nu
 ## [Unreleased]
 
 - WhatsApp Status Saver now asks Android to open the expected .Statuses folder directly, with older and Business layout fallbacks. Only the exact status folder can be remembered; choose a single file when Android does not expose it.
+- Keep Status Saver controls and thumbnails scrollable on short or large-text screens, wrap actions on narrow screens, and keep app controls clear of Android system bars and the keyboard.
 
 ## [0.2.0] - 2026-12-14
 

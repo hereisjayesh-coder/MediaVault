@@ -26,10 +26,9 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -281,7 +280,7 @@ private fun PlayerScreenContent(
     // up this screen's imperative system-bar hide/show calls. Every branch below is therefore
     // responsible for its own status/navigation-bar-safe padding.
     if (uiState.isLoading) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
@@ -293,8 +292,7 @@ private fun PlayerScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .safeDrawingPadding()
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -328,7 +326,7 @@ private fun PlayerScreenContent(
     // Fullscreen/PiP deliberately draw edge-to-edge with no inset padding — that's the entire
     // point of "true fullscreen." Embedded mode keeps real system bars visible, so its own
     // content must stay clear of them.
-    val insetsModifier = if (uiState.isFullscreen || isInPip) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()
+    val insetsModifier = if (uiState.isFullscreen || isInPip) Modifier else Modifier.safeDrawingPadding()
     Box(Modifier.fillMaxSize().background(rootBackground).then(insetsModifier)) {
         Column(Modifier.fillMaxSize()) {
             if (!overlayLayout) {
@@ -392,7 +390,7 @@ private fun PlayerScreenContent(
             AnimatedVisibility(
                 visible = uiState.controlsVisible,
                 enter = fadeIn(), exit = fadeOut(),
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.Center).safeDrawingPadding(),
             ) {
                 Surface(modifier = Modifier.width(280.dp), color = Color.Black.copy(alpha = 0.35f), shape = CircleShape) {
                     TransportRow(uiState, onPlayPauseToggled, onSeekBy, onNext, onPrevious, Color.White)
@@ -475,7 +473,7 @@ private fun AudioPlayerContent(
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
 ) {
     if (uiState.isLoading) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
@@ -487,8 +485,7 @@ private fun AudioPlayerContent(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .safeDrawingPadding()
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -515,8 +512,7 @@ private fun AudioPlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .safeDrawingPadding(),
     ) {
         PlayerTopBar(title = item.title, onBackToLibrary = onBackToLibrary)
 
