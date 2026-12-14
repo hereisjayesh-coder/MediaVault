@@ -441,7 +441,7 @@ class MediaVaultDownloadEngine @Inject constructor(
                     }
                 }
 
-                is ExtractionEvent.Completed -> finish(task.id, event.outputPath)
+                is ExtractionEvent.Completed -> finish(task.id, event.outputPath, nativePayloadBytes = File(event.outputPath).length())
 
                 is ExtractionEvent.Failed -> fail(task.id, AppError.Unknown(actionableFormatFailure(event.message, task.formatId, task.container), event.cause))
             }
@@ -605,7 +605,7 @@ class MediaVaultDownloadEngine @Inject constructor(
         }
     }
 
-    private suspend fun finish(taskId: String, cacheOutputPath: String) {
+    private suspend fun finish(taskId: String, cacheOutputPath: String, nativePayloadBytes: Long? = null) {
         liveThroughput.remove(taskId)
         updateTask(taskId) { it.copy(status = DownloadStatus.PROCESSING) }
         val task = dao.getById(taskId) ?: return
@@ -627,6 +627,7 @@ class MediaVaultDownloadEngine @Inject constructor(
         val now = System.currentTimeMillis()
         val completed = task.copy(
             status = DownloadStatus.COMPLETED,
+            bytesTransferred = completedTransferPayloadBytes(task.bytesTransferred, nativePayloadBytes),
             destinationUri = finalUri,
             subtitleUri = subtitlePath?.let { Uri.fromFile(File(it)).toString() },
             subtitleMimeType = subtitlePath?.let { if (it.endsWith(".vtt")) "text/vtt" else "application/x-subrip" },
@@ -836,3 +837,8 @@ internal fun buildMediaItemEntity(task: DownloadTaskEntity, mediaUri: String, id
         isFavorite = false,
         addedAtEpochMs = nowMs,
     )
+
+/** The Python poller can miss the final snapshot for a quick native transfer. Only a direct
+ * stream's payload can backfill it: the size of a merged output does not measure source bytes. */
+internal fun completedTransferPayloadBytes(lastProgressBytes: Long, nativePayloadBytes: Long?): Long =
+    maxOf(lastProgressBytes, nativePayloadBytes ?: 0L)

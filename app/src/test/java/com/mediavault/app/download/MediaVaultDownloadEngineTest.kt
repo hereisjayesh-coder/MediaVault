@@ -23,6 +23,17 @@ import org.junit.Test
  */
 class MediaVaultDownloadEngineTest {
 
+    @Test
+    fun `direct completion backfills a missed final progress snapshot`() {
+        assertEquals(7_289_284L, completedTransferPayloadBytes(0L, 7_289_284L))
+        assertEquals(8_000_000L, completedTransferPayloadBytes(8_000_000L, 7_289_284L))
+    }
+
+    @Test
+    fun `merged completion does not guess network bytes from the packaged output`() {
+        assertEquals(5_000_000L, completedTransferPayloadBytes(5_000_000L, null))
+    }
+
     private val descriptor = QualityDescriptor(QualityTier.FULL_HD_1080P, emptyList())
 
     private fun request(

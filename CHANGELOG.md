@@ -9,6 +9,7 @@ tagged releases, so those entries track development stages instead of version nu
 - WhatsApp Status Saver now asks Android to open the expected .Statuses folder directly, with older and Business layout fallbacks. Only the exact status folder can be remembered; choose a single file when Android does not expose it.
 - Keep Status Saver controls and thumbnails scrollable on short or large-text screens, wrap actions on narrow screens, and keep app controls clear of Android system bars and the keyboard.
 - Update the bundled yt-dlp extractor to 2026.12.12 and refresh its local source catalog. Not every link or source is available.
+- Preserve completed native download payload size when the last progress update arrives too late. This is not a measurement of all network traffic.
 
 ## [0.2.0] - 2026-12-14
 
